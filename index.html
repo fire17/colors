@@ -159,6 +159,14 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
 .pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:6px;direction:ltr}
 .pt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:var(--well);font:12px var(--f-mono);cursor:pointer;border:0;color:var(--ink);text-align:left}
 .pt i{width:22px;height:22px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.music{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,92px),1fr));gap:8px;direction:ltr}
+.mk{display:grid;gap:4px;border-radius:12px;padding:8px;border:1px solid var(--line);background:var(--panel);min-width:0}
+.mk .chipc{height:54px;border-radius:8px;display:grid;place-items:center;font:700 18px var(--f-display);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.mk.sharp .chipc{outline:2px dashed var(--line);outline-offset:-6px}
+.mk input[type=color]{width:100%;height:28px;border:1px solid var(--line);border-radius:6px;background:none;padding:1px}
+.mk input[type=text]{width:100%;min-width:0;font:11px var(--f-mono);padding:4px 5px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.mk .sol{font-size:12px;color:var(--muted);text-align:center}
+.bk span{position:absolute;bottom:6px;left:0;right:0;text-align:center;font:600 9px var(--f-mono)}
 .toast{position:fixed;inset-inline:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -231,18 +239,27 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
       <label for="specRot">סיבוב:</label><input type="number" id="specRot" min="0" max="359" value="0" step="1"><span>°</span>
     </div>
     <div class="spec-views">
-      <canvas id="haloC" width="640" height="640" aria-label="הילו"></canvas>
-      <canvas id="lineC" width="600" height="120" style="height:120px" aria-label="ספקטרום קו"></canvas>
+      <canvas id="haloC" width="640" height="640" dir="ltr" aria-label="הילו"></canvas>
+      <canvas id="lineC" width="600" height="120" dir="ltr" style="height:120px" aria-label="ספקטרום קו"></canvas>
     </div>
     <div class="pts" id="pts"></div>
     <div class="tools"><button class="btn primary" id="copyPts" type="button">העתק את הנקודות</button><button class="btn" id="addPtsSet" type="button" title="רק כשיש 7 נקודות">שמור 7 נקודות כסט</button></div>
   </section>
 
+  <section class="panel" id="musicbox">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>Music Set</h2><span class="lab">12 צבעים · טונים וחצאי טונים · לפי הפסנתר</span>
+    </div>
+    <p class="note">12 צבעים מסודרים כמו הפסנתר, מתוך ה-Chakra Set. הטונים (C D E F G A) הם צבעי הצ'קרה; A# הוא הסגול ו-B ורוד פוקסיה. חצאי הטונים C#, D#, F#, G# הם האמצע (OKLab) בין שני השכנים. כל צבע ניתן לעריכה.</p>
+    <div class="music" id="music"></div>
+    <div class="tools"><button class="btn primary" type="button" id="copyMusic">העתק את Music Set</button><button class="btn" type="button" id="resetMusic">החזר לערכי המקור</button></div>
+  </section>
+
   <section class="panel" id="pianobox">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
-      <h2>פסנתר הצבעים</h2><span class="lab">piano · C D E F G A B = 1–7</span>
+      <h2>פסנתר הצבעים</h2><span class="lab ltr">piano · 12 keys per octave</span>
     </div>
-    <p class="note">הקלידים הלבנים צבועים לפי הסט שבחרת: דו=1, רה=2, מי=3, פה=4, סול=5, לה=6, סי=7. לחץ על קליד כדי לנגן. במקלדת: A S D F G H J לקלידים הלבנים, W E T Y U לשחורים, Z ו-X מזיזים אוקטבה.</p>
+    <p class="note">ב-Music Set כל 12 הקלידים צבועים, כולל השחורים. בסט של 7 צבעים הקלידים הלבנים צבועים (דו=1 עד סי=7) והשחורים נשארים שחורים. לחץ על קליד כדי לנגן. במקלדת: A S D F G H J לקלידים הלבנים, W E T Y U לשחורים, Z ו-X מזיזים אוקטבה.</p>
     <div class="pctl">
       <label for="pianoSet">סט:</label><select id="pianoSet"></select>
       <label for="pianoOct">אוקטבות:</label><select id="pianoOct"><option>1</option><option selected>2</option><option>3</option></select>
@@ -556,7 +573,7 @@ function render(src){const c=cur(),H=hex(c.rgb),light=lum(c.rgb)>0.4;
     html+=`<article class="pair"><div class="duo"><span style="background:${hex(A)};color:${ia}">${a+1}</span><span style="background:${hex(B)};color:${ib}">${b+1}</span></div>
      <div class="body"><span class="kw">${P[0]}</span><span class="m">contrast ${contrast(A,B).toFixed(2)}:1 · ΔE ${dE(A,B).toFixed(3)}</span><p class="d">${P[1]}</p><p>${P[2]}</p></div></article>`}
   pe.innerHTML=html;
-  $("payload").textContent=payload();if(typeof renderMid==="function"&&$("chipsA"))renderMid();if(typeof renderSets==="function"){renderSets();buildPiano();fillSpecSel();drawSpec()}schedulePickers();save()}
+  $("payload").textContent=payload();if(typeof renderMid==="function"&&$("chipsA"))renderMid();if(typeof renderSets==="function"){renderMusic();renderSets();buildPiano();fillSpecSel();drawSpec()}schedulePickers();save()}
 
 /* ---------- tools ---------- */
 const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),1600)};
@@ -602,9 +619,11 @@ function renderMid(){chipRow($("chipsA"),"A");chipRow($("chipsB"),"B");
 function baseOf(){const p=PRESETS.find(x=>x.name===SETS[SI].name);return p?p.cols:(SETS[SI].orig||SETS[SI].cols)}
 function strip(cols){return `<span class="strip">${cols.map(h=>`<i style="background:${h}"></i>`).join("")}</span>`}
 function renderSets(){save();$("sets").innerHTML=SETS.map((x,i)=>`<button class="set" type="button" data-i="${i}" aria-pressed="${i===SI}">${strip(i===SI?S.cols.map(c=>hex(c.rgb)):x.cols)}<span class="nm">${x.name.replace(/[<&]/g,"")}</span><span class="lab">${x.preset?"מובנה":"שלך"}</span></button>`).join("");
-  $("sets").querySelectorAll(".set").forEach(b=>b.onclick=()=>{save();SI=+b.dataset.i;S.cols=SETS[SI].cols.map(mk);live=null;render()});
+  $("sets").insertAdjacentHTML("beforeend",`<button class="set" type="button" id="musicChip" aria-pressed="false"><span class="strip" style="grid-template-columns:repeat(12,1fr)">${MUSIC.map(h=>`<i style="background:${h}"></i>`).join("")}</span><span class="nm">Music Set</span><span class="lab">12 צבעים · מובנה</span></button>`);
+  $("sets").querySelectorAll(".set[data-i]").forEach(b=>b.onclick=()=>{save();SI=+b.dataset.i;S.cols=SETS[SI].cols.map(mk);live=null;render()});
+  $("musicChip").onclick=()=>$("musicbox").scrollIntoView({behavior:"smooth",block:"start"});
   $("setDel").disabled=SETS[SI].preset;$("setRename").disabled=SETS[SI].preset;
-  const ps=$("pianoSet"),pv=ps.value;ps.innerHTML=SETS.map((x,i)=>`<option value="${i}">${x.name.replace(/[<&]/g,"")}</option>`).join("");ps.value=(pv!==""&&+pv<SETS.length)?pv:String(SETS.findIndex(x=>x.name==="Chakra Set"));}
+  const ps=$("pianoSet"),pv=ps.value;ps.innerHTML=SETS.map((x,i)=>`<option value="${i}">${x.name.replace(/[<&]/g,"")}</option>`).join("");ps.insertAdjacentHTML("beforeend",'<option value="m">Music Set (12)</option>');ps.value=(pv==="m"||(pv!==""&&+pv<SETS.length))?pv:"m";}
 function uniq(n){n=(n||"").trim().slice(0,40)||"Set";let k=n,i=2;while(SETS.some(x=>x.name===k))k=n+" "+i++;return k}
 $("setNew").onclick=()=>{save();const cols=S.cols.map(c=>hex(c.rgb));SETS.push({name:uniq($("setName").value||"My Set"),cols,orig:cols.slice()});SI=SETS.length-1;$("setName").value="";render();toast("נוצר סט חדש")};
 $("setRename").onclick=()=>{if(SETS[SI].preset)return;const n=$("setName").value.trim();if(!n){toast("כתוב שם בשדה");return}SETS[SI].name=uniq(n);$("setName").value="";render()};
@@ -615,6 +634,21 @@ $("setPaste").onclick=()=>{const t=$("pasteBox");t.hidden=!t.hidden;if(!t.hidden
 $("pasteBox").addEventListener("input",e=>{const m=[...e.target.value.matchAll(/([1-7])\s*=\s*(#[0-9a-f]{6})/gi)];const map={};m.forEach(x=>map[x[1]]=x[2]);
   if(Object.keys(map).length===7){save();const cols=[1,2,3,4,5,6,7].map(n=>hex(parseHex(map[n])));const nm=(e.target.value.split(/RAINBOW7/i)[0]||"").replace(/[\/\n]/g," ").trim();
     SETS.push({name:uniq(nm||$("setName").value||"Pasted Set"),cols,orig:cols.slice()});SI=SETS.length-1;e.target.value="";e.target.hidden=true;render();toast("הסט נוסף")}});
+
+/* ---------- music set (12) ---------- */
+const NOTE12=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],SOL12=["דו","דו דיאז","רה","רה דיאז","מי","פה","פה דיאז","סול","סול דיאז","לה","לה דיאז","סי"];
+const MUSIC_DEF=["#FF0F36","#FF5828","#FF7F00","#FFB300","#FDE300","#01FF1F","#00AEBF","#002DFF","#3C1FFF","#5800FF","#8E24FF","#FF1ACD"];
+const MKEY="colors-music-v1";let MUSIC=MUSIC_DEF.slice();
+try{const m=JSON.parse(localStorage.getItem(MKEY)||"null");if(Array.isArray(m)&&m.length===12&&m.every(parseHex))MUSIC=m.map(h=>hex(parseHex(h)))}catch(e){}
+const saveMusic=()=>{try{localStorage.setItem(MKEY,JSON.stringify(MUSIC))}catch(e){}};
+function renderMusic(){const el=$("music");if(!el)return;
+  if(!el.children.length){el.innerHTML=NOTE12.map((n,i)=>`<div class="mk${n.includes("#")?" sharp":""}"><div class="chipc" id="mc${i}">${n}</div><span class="sol" dir="rtl">${SOL12[i]}</span><input type="color" id="mcol${i}" aria-label="${n}"><input type="text" id="mhex${i}" spellcheck="false" aria-label="${n} HEX"></div>`).join("");
+    NOTE12.forEach((_,i)=>{$("mcol"+i).addEventListener("input",e=>{MUSIC[i]=hex(parseHex(e.target.value));musicChanged()});
+      $("mhex"+i).addEventListener("input",e=>{const v=parseHex(e.target.value);if(v){MUSIC[i]=hex(v);musicChanged(i)}})})}
+  MUSIC.forEach((h,i)=>{const c=parseHex(h);$("mc"+i).style.background=h;$("mc"+i).style.color=lum(c)>0.4?"#141416":"#fff";$("mcol"+i).value=h.toLowerCase();if(document.activeElement!==$("mhex"+i))$("mhex"+i).value=h})}
+function musicChanged(){saveMusic();renderMusic();if(typeof renderSets==="function"){renderSets();buildPiano();drawSpec()}}
+$("copyMusic").onclick=()=>copy("MUSIC12 "+NOTE12.map((n,i)=>n+"="+MUSIC[i]).join(" "));
+$("resetMusic").onclick=()=>{MUSIC=MUSIC_DEF.slice();musicChanged();toast("Music Set חזר לערכי המקור")};
 
 /* ---------- piano ---------- */
 let AC=null;const voices={};
@@ -627,12 +661,13 @@ function noteOn(midi){try{AC=AC||new (window.AudioContext||window.webkitAudioCon
 function noteOff(midi){const v=voices[midi];if(!v||!AC)return;const t=AC.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.exponentialRampToValueAtTime(.0008,t+.45);v.o.stop(t+.5);v.o2.stop(t+.5);delete voices[midi]}
 const WN=["C","D","E","F","G","A","B"],WSOL=["דו","רה","מי","פה","סול","לה","סי"],WSEMI=[0,2,4,5,7,9,11],BLK=[[0,1],[1,3],[3,6],[4,8],[5,10]];
 let octBase=4;
-function pianoCols(){const i=+$("pianoSet").value;return (i===SI?S.cols.map(c=>hex(c.rgb)):(SETS[i]||SETS[0]).cols)}
-function buildPiano(){const el=$("piano"),n=+$("pianoOct").value,cols=pianoCols();let h="";
-  for(let o=0;o<n;o++)for(let w=0;w<7;w++){const midi=12*(octBase+1+o)+WSEMI[w],c=parseHex(cols[w]),ink=lum(c)>0.4?"#141416":"#fff";
-    h+=`<div class="wk" data-m="${midi}" style="background:${cols[w]};color:${ink}" aria-label="${WN[w]}${octBase+o}"><span>${w+1}</span><span>${WN[w]}${octBase+o}</span><span dir="rtl">${WSOL[w]}</span></div>`}
-  {const w=0,midi=12*(octBase+1+n)+0,c=parseHex(cols[0]),ink=lum(c)>0.4?"#141416":"#fff";h+=`<div class="wk" data-m="${midi}" style="background:${cols[0]};color:${ink}" aria-label="C${octBase+n}"><span>1</span><span>C${octBase+n}</span><span dir="rtl">דו</span></div>`}
-  for(let o=0;o<n;o++)BLK.forEach(([after,semi])=>{const midi=12*(octBase+1+o)+semi,left=(o*7+after+1)*46-14;h+=`<div class="bk" data-m="${midi}" style="left:${left}px" aria-label="${midi}"></div>`});
+function pianoCols(){const v=$("pianoSet").value;if(v==="m")return null;const i=+v;return (i===SI?S.cols.map(c=>hex(c.rgb)):(SETS[i]||SETS[0]).cols)}
+function buildPiano(){const el=$("piano"),n=+$("pianoOct").value,cols=pianoCols(),M=cols?null:MUSIC;let h="";
+  const wcol=w=>M?M[WSEMI[w]]:cols[w];
+  for(let o=0;o<=n;o++)for(let w=0;w<(o===n?1:7);w++){const midi=12*(octBase+1+o)+WSEMI[w],bg=wcol(w),ink=lum(parseHex(bg))>0.4?"#141416":"#fff";
+    h+=`<div class="wk" data-m="${midi}" style="background:${bg};color:${ink}" aria-label="${WN[w]}${octBase+o}"><span>${M?WN[w]:w+1}</span><span>${WN[w]}${octBase+o}</span><span dir="rtl">${WSOL[w]}</span></div>`}
+  for(let o=0;o<n;o++)BLK.forEach(([after,semi])=>{const midi=12*(octBase+1+o)+semi,left=(o*7+after+1)*46-14,bg=M?M[semi]:"",ink=M&&lum(parseHex(bg))>0.4?"#141416":"#fff";
+    h+=`<div class="bk" data-m="${midi}" style="left:${left}px;${M?"background:"+bg+";color:"+ink:""}" aria-label="${NOTE12[semi]}${octBase+o}">${M?`<span>${NOTE12[semi]}</span>`:""}</div>`});
   el.innerHTML=h;$("pianoBase").textContent="C"+octBase+" – C"+(octBase+n)}
 (function wirePiano(){const el=$("piano");const down=new Set();
   const hit=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.closest?t.closest(".wk,.bk"):null};
@@ -652,9 +687,10 @@ function buildPiano(){const el=$("piano"),n=+$("pianoOct").value,cols=pianoCols(
 function mixC(a,b,t,mode){if(mode==="rgb")return a.map((v,i)=>v+(b[i]-v)*t);
   if(mode==="lin")return a.map(toLin).map((v,i)=>v+(toLin(b[i])-v)*t).map(toGam);
   const p=rgb2oklab(a),q=rgb2oklab(b);return clampRgb(oklab2rgb(p.map((v,i)=>v+(q[i]-v)*t)))}
-function specCols(){const i=+$("specSet").value;return ((i===SI)?S.cols.map(c=>hex(c.rgb)):(SETS[i]||SETS[0]).cols).map(parseHex)}
+function specCols(){const v=$("specSet").value;if(v==="m")return MUSIC.map(parseHex);const i=+v;return ((i===SI)?S.cols.map(c=>hex(c.rgb)):(SETS[i]||SETS[0]).cols).map(parseHex)}
+const specLab=(k,n)=>n===12?NOTE12[k]:String(k+1);
 /* u in [0,1): closed=true wraps 7->1 (7 segments), else 6 segments 1..7 */
-function sampleAt(cols,u,closed,mode){const n=closed?7:6;let x=u*n;if(!closed&&x>=6)return cols[6];const k=Math.floor(x)%7,t=x-Math.floor(x);return mixC(cols[k],cols[(k+1)%7],t,mode)}
+function sampleAt(cols,u,closed,mode){const L=cols.length,n=closed?L:L-1;let x=u*n;if(!closed&&x>=n)return cols[L-1];const k=Math.floor(x)%L,t=x-Math.floor(x);return mixC(cols[k],cols[(k+1)%L],t,mode)}
 /* point state: halo positions u∈[0,1) and line positions u∈[0,1] */
 const SP={halo:[],line:[],lock:true};
 const wrap1=u=>((u%1)+1)%1;
@@ -665,10 +701,10 @@ function specPoints(){const cols=specCols(),mode=$("specMix").value;return SP.ha
 function haloGeom(){const cv=$("haloC"),W=cv.width;return {cv,W,cx:W/2,R1:W*0.44,R0:W*0.30}}
 function drawSpec(){if(!SP.halo.length)specEvenly(+$("specN").value||12);
   const cols=specCols(),mode=$("specMix").value,pts=specPoints();const ink=getComputedStyle(document.body).color;
-  /* halo */let {cv,W,cx,R1,R0}=haloGeom(),x=cv.getContext("2d");x.clearRect(0,0,W,W);
+  /* halo */let {cv,W,cx,R1,R0}=haloGeom(),x=cv.getContext("2d");x.direction="ltr";x.clearRect(0,0,W,W);
   const SEG=360;for(let i=0;i<SEG;i++){const a0=(i/SEG)*2*PI-PI/2,a1=((i+1.5)/SEG)*2*PI-PI/2;x.beginPath();x.arc(cx,cx,R1,a0,a1);x.arc(cx,cx,R0,a1,a0,true);x.closePath();x.fillStyle=hex(sampleAt(cols,i/SEG,true,mode));x.fill()}
   x.textAlign="center";x.textBaseline="middle";
-  cols.forEach((c,k)=>{const a=(k/7)*2*PI-PI/2,rr=(R0+R1)/2;x.fillStyle=lum(c)>0.4?"#141416":"#fff";x.font="700 "+Math.round(W*0.05)+"px "+getComputedStyle(document.body).fontFamily;x.fillText(String(k+1),cx+Math.cos(a)*rr,cx+Math.sin(a)*rr)});
+  cols.forEach((c,k)=>{const a=(k/cols.length)*2*PI-PI/2,rr=(R0+R1)/2;x.fillStyle=lum(c)>0.4?"#141416":"#fff";x.font="700 "+Math.round(W*(cols.length>7?0.036:0.05))+"px "+getComputedStyle(document.body).fontFamily;x.fillText(specLab(k,cols.length),cx+Math.cos(a)*rr,cx+Math.sin(a)*rr)});
   pts.forEach((p,i)=>{const a=p.u*2*PI-PI/2,rx=cx+Math.cos(a)*(R1+W*0.035),ry=cx+Math.sin(a)*(R1+W*0.035),act=spDrag&&spDrag.k==="h"&&(SP.lock||spDrag.i===i);
     x.strokeStyle=ink;x.lineWidth=act?3:2;x.beginPath();x.moveTo(cx+Math.cos(a)*(R0-6),cx+Math.sin(a)*(R0-6));x.lineTo(cx+Math.cos(a)*(R1+6),cx+Math.sin(a)*(R1+6));x.stroke();
     x.fillStyle=hex(p.c);x.beginPath();x.arc(rx,ry,W*(act?0.032:0.026),0,2*PI);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
@@ -676,10 +712,10 @@ function drawSpec(){if(!SP.halo.length)specEvenly(+$("specN").value||12);
   x.fillStyle=ink;x.font="600 "+Math.round(W*0.04)+"px ui-monospace,Menlo,monospace";x.fillText((SP.lock?"🔒 ":"🔓 ")+pts.length,cx,cx);
   /* line */cv=$("lineC");const dpr=Math.max(1,window.devicePixelRatio||1),cw=Math.max(200,cv.clientWidth||600),ch=120;
   if(cv.width!==Math.round(cw*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
-  x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,ch);const pad=12,LW=cw-2*pad,top=34,bh=44;lineGeom.v={pad,LW,top,bh,cw};
+  x=cv.getContext("2d");x.direction="ltr";x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,ch);const pad=12,LW=cw-2*pad,top=34,bh=44;lineGeom.v={pad,LW,top,bh,cw};
   for(let i=0;i<=LW;i++){x.fillStyle=hex(sampleAt(cols,i/LW,false,mode));x.fillRect(pad+i,top,1.5,bh)}
   x.fillStyle=ink;x.font="700 13px ui-monospace,Menlo,monospace";x.textAlign="center";x.textBaseline="alphabetic";
-  for(let k=0;k<7;k++){const px=pad+k/6*LW;x.fillRect(px-1,top+bh,2,6);x.fillText(String(k+1),px,top+bh+20)}
+  for(let k=0;k<cols.length;k++){const px=pad+k/(cols.length-1)*LW;x.fillRect(px-1,top+bh,2,6);if(cols.length<=7||!NOTE12[k].includes("#")||cw>520)x.fillText(specLab(k,cols.length),px,top+bh+20)}
   SP.line.forEach((u,j)=>{const px=pad+u*LW,c=sampleAt(cols,u,false,mode),act=spDrag&&spDrag.k==="l"&&(SP.lock||spDrag.i===j);x.fillStyle=hex(c);x.beginPath();x.arc(px,top-12,act?8:6,0,2*PI);x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();
     x.beginPath();x.moveTo(px,top-6);x.lineTo(px,top+bh);x.globalAlpha=.55;x.stroke();x.globalAlpha=1;
     if(SP.line.length<=24){x.fillStyle=ink;x.font="600 10px ui-monospace,Menlo,monospace";x.fillText(String(j+1),px,top-22)}});
@@ -716,7 +752,7 @@ function removePoint(i){if(SP.halo.length<=1)return;if(SP.lock){specCount(SP.hal
   $("specRot").addEventListener("input",()=>{const t=wrap1((+$("specRot").value||0)/360),d=t-(SP.halo[0]??0);SP.halo=SP.halo.map(v=>wrap1(v+d));drawSpec()});
   ["specSet","specMix"].forEach(id=>$(id).addEventListener("input",drawSpec));
   window.addEventListener("resize",()=>{clearTimeout(drawSpec.t);drawSpec.t=setTimeout(drawSpec,120)})})();
-function fillSpecSel(){const ps=$("specSet"),pv=ps.value;ps.innerHTML=SETS.map((x,i)=>`<option value="${i}">${x.name.replace(/[<&]/g,"")}</option>`).join("");ps.value=(pv!==""&&+pv<SETS.length)?pv:String(SI)}
+function fillSpecSel(){const ps=$("specSet"),pv=ps.value;ps.innerHTML=SETS.map((x,i)=>`<option value="${i}">${x.name.replace(/[<&]/g,"")}</option>`).join("")+'<option value="m">Music Set (12)</option>';ps.value=(pv==="m"||(pv!==""&&+pv<SETS.length))?pv:String(SI)}
 $("copyPts").onclick=()=>{const L=drawSpec.last;if(!L)return;const name=$("specSet").selectedOptions[0].textContent;
   copy(`HALO${L.pts.length} ${name} (${$("specMix").value})\n`+L.pts.map(p=>`${p.j}=${hex(p.c)} @${r(p.deg,1)}°`).join("\n")+`\n\nLINE${L.lineN.length} ${name} (1→7)\n`+L.lineN.map((p,j)=>`${j+1}=${hex(p.c)} @${r(p.u*100,1)}%`).join("\n"))};
 $("addPtsSet").onclick=()=>{const L=drawSpec.last;if(!L||L.pts.length!==7)return;save();const cols=L.pts.map(p=>hex(p.c));SETS.push({name:uniq($("specSet").selectedOptions[0].textContent+" · halo 7"),cols,orig:cols.slice()});SI=SETS.length-1;S.cols=SETS[SI].cols.map(mk);render();toast("נשמר כסט חדש")};

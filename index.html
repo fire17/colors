@@ -147,6 +147,17 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
 .wk.on,.bk.on{filter:brightness(.72)}
 .pctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .pctl select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.spec-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.spec-ctl select,.spec-ctl input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.spec-ctl input[type=number]{width:80px}
+.spec-views{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:center}
+@media (max-width:760px){.spec-views{grid-template-columns:minmax(0,1fr)}}
+.spec-views canvas{display:block;max-width:100%;height:auto}
+#haloC{justify-self:center;width:min(100%,320px)}
+#lineC{width:100%;border-radius:8px}
+.pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:6px;direction:ltr}
+.pt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:var(--well);font:12px var(--f-mono);cursor:pointer;border:0;color:var(--ink);text-align:left}
+.pt i{width:22px;height:22px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .toast{position:fixed;inset-inline:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -204,6 +215,25 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
       <h2>סליידרים לפי מודל צבע</h2><span class="lab">channels</span>
     </div>
     <div class="groups" id="groups"></div>
+  </section>
+
+  <section class="panel" id="specbox">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>ספקטרום והילו</h2><span class="lab">spectrum · halo · N points</span>
+    </div>
+    <p class="note">הספקטרום עובר ברצף בין שבעת הצבעים של הסט. בקו הוא הולך מ-1 עד 7; בהילו המעגל נסגר ומ-7 חוזר ל-1. בחר כמה נקודות לחלק אליהן, והן מתחלקות במרחקים שווים.</p>
+    <div class="spec-ctl">
+      <label for="specSet">סט:</label><select id="specSet"></select>
+      <label for="specN">נקודות:</label><input type="number" id="specN" min="1" max="96" value="12">
+      <label for="specMix">ערבוב:</label><select id="specMix"><option value="oklab" selected>OKLab (אחיד לעין)</option><option value="rgb">sRGB</option><option value="lin">Linear RGB</option></select>
+      <label for="specRot">סיבוב:</label><input type="number" id="specRot" min="0" max="359" value="0" step="1"><span>°</span>
+    </div>
+    <div class="spec-views">
+      <canvas id="haloC" width="640" height="640" aria-label="הילו"></canvas>
+      <canvas id="lineC" width="600" height="120" style="height:120px" aria-label="ספקטרום קו"></canvas>
+    </div>
+    <div class="pts" id="pts"></div>
+    <div class="tools"><button class="btn primary" id="copyPts" type="button">העתק את הנקודות</button><button class="btn" id="addPtsSet" type="button" title="רק כשיש 7 נקודות">שמור 7 נקודות כסט</button></div>
   </section>
 
   <section class="panel" id="pianobox">
@@ -524,7 +554,7 @@ function render(src){const c=cur(),H=hex(c.rgb),light=lum(c.rgb)>0.4;
     html+=`<article class="pair"><div class="duo"><span style="background:${hex(A)};color:${ia}">${a+1}</span><span style="background:${hex(B)};color:${ib}">${b+1}</span></div>
      <div class="body"><span class="kw">${P[0]}</span><span class="m">contrast ${contrast(A,B).toFixed(2)}:1 · ΔE ${dE(A,B).toFixed(3)}</span><p class="d">${P[1]}</p><p>${P[2]}</p></div></article>`}
   pe.innerHTML=html;
-  $("payload").textContent=payload();if(typeof renderMid==="function"&&$("chipsA"))renderMid();if(typeof renderSets==="function"){renderSets();buildPiano()}schedulePickers();save()}
+  $("payload").textContent=payload();if(typeof renderMid==="function"&&$("chipsA"))renderMid();if(typeof renderSets==="function"){renderSets();buildPiano();fillSpecSel();drawSpec()}schedulePickers();save()}
 
 /* ---------- tools ---------- */
 const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),1600)};
@@ -614,6 +644,44 @@ function buildPiano(){const el=$("piano"),n=+$("pianoOct").value,cols=pianoCols(
     if(k in KM){const m=12*(octBase+1)+KM[k];held[k]=m;noteOn(m);const kk=el.querySelector(`[data-m="${m}"]`);if(kk)kk.classList.add("on")}});
   window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k in held){noteOff(held[k]);const kk=el.querySelector(`[data-m="${held[k]}"]`);if(kk)kk.classList.remove("on");delete held[k]}});
   $("pianoSet").onchange=buildPiano;$("pianoOct").onchange=buildPiano})();
+
+
+/* ---------- spectrum + halo ---------- */
+function mixC(a,b,t,mode){if(mode==="rgb")return a.map((v,i)=>v+(b[i]-v)*t);
+  if(mode==="lin")return a.map(toLin).map((v,i)=>v+(toLin(b[i])-v)*t).map(toGam);
+  const p=rgb2oklab(a),q=rgb2oklab(b);return clampRgb(oklab2rgb(p.map((v,i)=>v+(q[i]-v)*t)))}
+function specCols(){const i=+$("specSet").value;return ((i===SI)?S.cols.map(c=>hex(c.rgb)):(SETS[i]||SETS[0]).cols).map(parseHex)}
+/* u in [0,1): closed=true wraps 7->1 (7 segments), else 6 segments 1..7 */
+function sampleAt(cols,u,closed,mode){const n=closed?7:6;let x=u*n;if(!closed&&x>=6)return cols[6];const k=Math.floor(x)%7,t=x-Math.floor(x);return mixC(cols[k],cols[(k+1)%7],t,mode)}
+function specPoints(){const N=clamp(Math.round(+$("specN").value||12),1,96),rot=((+$("specRot").value||0)%360+360)%360,cols=specCols(),mode=$("specMix").value;
+  return Array.from({length:N},(_,j)=>{const u=((j/N)+rot/360)%1;return {j:j+1,u,deg:u*360,c:sampleAt(cols,u,true,mode)}})}
+function drawSpec(){const cols=specCols(),mode=$("specMix").value,pts=specPoints();const ink=getComputedStyle(document.body).color;
+  /* halo */let cv=$("haloC"),x=cv.getContext("2d"),W=cv.width,cx=W/2,R1=W*0.44,R0=W*0.30;x.clearRect(0,0,W,W);
+  const SEG=360;for(let i=0;i<SEG;i++){const a0=(i/SEG)*2*PI-PI/2,a1=((i+1.5)/SEG)*2*PI-PI/2;x.beginPath();x.arc(cx,cx,R1,a0,a1);x.arc(cx,cx,R0,a1,a0,true);x.closePath();x.fillStyle=hex(sampleAt(cols,i/SEG,true,mode));x.fill()}
+  cols.forEach((c,k)=>{const a=(k/7)*2*PI-PI/2,r=(R0+R1)/2;x.fillStyle=lum(c)>0.4?"#141416":"#fff";x.font="700 "+Math.round(W*0.05)+"px "+getComputedStyle(document.body).fontFamily;x.textAlign="center";x.textBaseline="middle";x.fillText(String(k+1),cx+Math.cos(a)*r,cx+Math.sin(a)*r)});
+  pts.forEach(p=>{const a=p.u*2*PI-PI/2,rx=cx+Math.cos(a)*(R1+W*0.035),ry=cx+Math.sin(a)*(R1+W*0.035);
+    x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(cx+Math.cos(a)*(R0-6),cx+Math.sin(a)*(R0-6));x.lineTo(cx+Math.cos(a)*(R1+6),cx+Math.sin(a)*(R1+6));x.stroke();
+    x.fillStyle=hex(p.c);x.beginPath();x.arc(rx,ry,W*0.024,0,2*PI);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
+    if(pts.length<=36){const lx=cx+Math.cos(a)*(R0-W*0.06),ly=cx+Math.sin(a)*(R0-W*0.06);x.fillStyle=ink;x.font="700 "+Math.round(W*0.042)+"px ui-monospace,Menlo,monospace";x.fillText(String(p.j),lx,ly)}});
+  /* line */cv=$("lineC");const dpr=Math.max(1,window.devicePixelRatio||1),cw=Math.max(200,cv.clientWidth||600),ch=120;
+  if(cv.width!==Math.round(cw*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
+  x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,ch);const pad=12,LW=cw-2*pad,top=34,bh=44;
+  for(let i=0;i<=LW;i++){x.fillStyle=hex(sampleAt(cols,i/LW,false,mode));x.fillRect(pad+i,top,1.5,bh)}
+  x.fillStyle=ink;x.font="700 13px ui-monospace,Menlo,monospace";x.textAlign="center";x.textBaseline="alphabetic";
+  for(let k=0;k<7;k++){const px=pad+k/6*LW;x.fillRect(px-1,top+bh,2,6);x.fillText(String(k+1),px,top+bh+20)}
+  const lp=Array.from({length:pts.length},(_,j)=>pts.length===1?0:j/(pts.length-1));
+  lp.forEach((u,j)=>{const px=pad+u*LW,c=sampleAt(cols,u,false,mode);x.fillStyle=hex(c);x.beginPath();x.arc(px,top-12,6,0,2*PI);x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();
+    x.beginPath();x.moveTo(px,top-6);x.lineTo(px,top+bh);x.globalAlpha=.55;x.stroke();x.globalAlpha=1;
+    if(pts.length<=24){x.fillStyle=ink;x.font="600 10px ui-monospace,Menlo,monospace";x.fillText(String(j+1),px,top-22)}});
+  /* list */const lineN=pts.map((_,j)=>({u:lp[j],c:sampleAt(cols,lp[j],false,mode)}));
+  $("pts").innerHTML=pts.map(p=>`<button class="pt" type="button" data-h="${hex(p.c)}"><i style="background:${hex(p.c)}"></i><span>${p.j} · ${hex(p.c)}<br><span style="color:var(--muted)">${r(p.deg,1)}°</span></span></button>`).join("");
+  $("pts").querySelectorAll(".pt").forEach(b=>b.onclick=()=>copy(b.dataset.h));
+  $("addPtsSet").disabled=pts.length!==7;drawSpec.last={pts,lineN}}
+function fillSpecSel(){const ps=$("specSet"),pv=ps.value;ps.innerHTML=SETS.map((x,i)=>`<option value="${i}">${x.name.replace(/[<&]/g,"")}</option>`).join("");ps.value=(pv!==""&&+pv<SETS.length)?pv:String(SI)}
+["specSet","specN","specMix","specRot"].forEach(id=>$(id).addEventListener("input",drawSpec));window.addEventListener("resize",()=>{clearTimeout(drawSpec.t);drawSpec.t=setTimeout(drawSpec,120)});
+$("copyPts").onclick=()=>{const L=drawSpec.last;if(!L)return;const name=$("specSet").selectedOptions[0].textContent;
+  copy(`HALO${L.pts.length} ${name} (${$("specMix").value}, rot ${+$("specRot").value||0}°)\n`+L.pts.map(p=>`${p.j}=${hex(p.c)} @${r(p.deg,1)}°`).join("\n")+`\n\nLINE${L.lineN.length} ${name} (1→7)\n`+L.lineN.map((p,j)=>`${j+1}=${hex(p.c)} @${r(p.u*100,1)}%`).join("\n"))};
+$("addPtsSet").onclick=()=>{const L=drawSpec.last;if(!L||L.pts.length!==7)return;save();const cols=L.pts.map(p=>hex(p.c));SETS.push({name:uniq($("specSet").selectedOptions[0].textContent+" · halo 7"),cols,orig:cols.slice()});SI=SETS.length-1;S.cols=SETS[SI].cols.map(mk);render();toast("נשמר כסט חדש")};
 
 render();renderMid();
 </script>

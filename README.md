@@ -1,6 +1,6 @@
-# Rainbow Expert
+# Colors
 
-An interactive colour mechanism for the seven rainbow colours. Live at **https://fire17.github.io/rainbow-expert/**
+An interactive colour mechanism for the seven rainbow colours. Live at **https://colors.akeyo.io/**
 
 - Pick any of the 7 colours (numbered 1 to 7, left to right) and edit it with pickers (HSV square, HSL wheel, OKLCH plane, the system picker) or with sliders in 8 colour models: RGB, HSL, HSV, HWB, CMYK, OKLCH, OKLab and CIELAB.
 - Read or type the value in 13 formats (HEX, rgb, hsl, hsv, hwb, cmyk, oklch, oklab, lab, lch, XYZ, Display P3, decimal). Everything stays in sync.

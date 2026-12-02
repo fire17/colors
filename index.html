@@ -152,7 +152,8 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
 .spec-ctl input[type=number]{width:80px}
 .spec-views{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:center}
 @media (max-width:760px){.spec-views{grid-template-columns:minmax(0,1fr)}}
-.spec-views canvas{display:block;max-width:100%;height:auto}
+.spec-views canvas{display:block;max-width:100%;height:auto;touch-action:none;cursor:pointer}
+#specLock[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 #haloC{justify-self:center;width:min(100%,320px)}
 #lineC{width:100%;border-radius:8px}
 .pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:6px;direction:ltr}
@@ -221,10 +222,11 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
       <h2>ספקטרום והילו</h2><span class="lab">spectrum · halo · N points</span>
     </div>
-    <p class="note">הספקטרום עובר ברצף בין שבעת הצבעים של הסט. בקו הוא הולך מ-1 עד 7; בהילו המעגל נסגר ומ-7 חוזר ל-1. בחר כמה נקודות לחלק אליהן, והן מתחלקות במרחקים שווים.</p>
+    <p class="note">הספקטרום עובר ברצף בין שבעת הצבעים של הסט. בקו הוא הולך מ-1 עד 7; בהילו המעגל נסגר ומ-7 חוזר ל-1. לחיצה על הטבעת או על הקו מוסיפה נקודה, גרירה מזיזה, לחיצה כפולה מוחקת. נעול: כל הנקודות זזות יחד. פתוח: כל נקודה זזה לבד.</p>
     <div class="spec-ctl">
       <label for="specSet">סט:</label><select id="specSet"></select>
-      <label for="specN">נקודות:</label><input type="number" id="specN" min="1" max="96" value="12">
+      <span style="display:inline-flex;gap:6px;align-items:center"><label for="specN">נקודות:</label><button class="btn" type="button" id="specMinus" aria-label="פחות נקודות">−</button><input type="number" id="specN" min="1" max="96" value="12"><button class="btn" type="button" id="specPlus" aria-label="עוד נקודות">+</button></span>
+      <button class="btn" type="button" id="specLock" aria-pressed="true">🔒 נעול</button><button class="btn" type="button" id="specEven">פזר במרחקים שווים</button>
       <label for="specMix">ערבוב:</label><select id="specMix"><option value="oklab" selected>OKLab (אחיד לעין)</option><option value="rgb">sRGB</option><option value="lin">Linear RGB</option></select>
       <label for="specRot">סיבוב:</label><input type="number" id="specRot" min="0" max="359" value="0" step="1"><span>°</span>
     </div>
@@ -653,34 +655,70 @@ function mixC(a,b,t,mode){if(mode==="rgb")return a.map((v,i)=>v+(b[i]-v)*t);
 function specCols(){const i=+$("specSet").value;return ((i===SI)?S.cols.map(c=>hex(c.rgb)):(SETS[i]||SETS[0]).cols).map(parseHex)}
 /* u in [0,1): closed=true wraps 7->1 (7 segments), else 6 segments 1..7 */
 function sampleAt(cols,u,closed,mode){const n=closed?7:6;let x=u*n;if(!closed&&x>=6)return cols[6];const k=Math.floor(x)%7,t=x-Math.floor(x);return mixC(cols[k],cols[(k+1)%7],t,mode)}
-function specPoints(){const N=clamp(Math.round(+$("specN").value||12),1,96),rot=((+$("specRot").value||0)%360+360)%360,cols=specCols(),mode=$("specMix").value;
-  return Array.from({length:N},(_,j)=>{const u=((j/N)+rot/360)%1;return {j:j+1,u,deg:u*360,c:sampleAt(cols,u,true,mode)}})}
-function drawSpec(){const cols=specCols(),mode=$("specMix").value,pts=specPoints();const ink=getComputedStyle(document.body).color;
-  /* halo */let cv=$("haloC"),x=cv.getContext("2d"),W=cv.width,cx=W/2,R1=W*0.44,R0=W*0.30;x.clearRect(0,0,W,W);
+/* point state: halo positions u∈[0,1) and line positions u∈[0,1] */
+const SP={halo:[],line:[],lock:true};
+const wrap1=u=>((u%1)+1)%1;
+function specEvenly(N,rot){N=clamp(Math.round(N),1,96);rot=rot??(((+$("specRot").value||0)%360+360)%360)/360;
+  SP.halo=Array.from({length:N},(_,j)=>wrap1(j/N+rot));SP.line=Array.from({length:N},(_,j)=>N===1?0:j/(N-1));$("specN").value=N}
+function specCount(N){const L=SP.lock;specEvenly(N,SP.halo.length?SP.halo[0]:undefined);SP.lock=L;drawSpec()}
+function specPoints(){const cols=specCols(),mode=$("specMix").value;return SP.halo.map((u,j)=>({j:j+1,u,deg:u*360,c:sampleAt(cols,u,true,mode)}))}
+function haloGeom(){const cv=$("haloC"),W=cv.width;return {cv,W,cx:W/2,R1:W*0.44,R0:W*0.30}}
+function drawSpec(){if(!SP.halo.length)specEvenly(+$("specN").value||12);
+  const cols=specCols(),mode=$("specMix").value,pts=specPoints();const ink=getComputedStyle(document.body).color;
+  /* halo */let {cv,W,cx,R1,R0}=haloGeom(),x=cv.getContext("2d");x.clearRect(0,0,W,W);
   const SEG=360;for(let i=0;i<SEG;i++){const a0=(i/SEG)*2*PI-PI/2,a1=((i+1.5)/SEG)*2*PI-PI/2;x.beginPath();x.arc(cx,cx,R1,a0,a1);x.arc(cx,cx,R0,a1,a0,true);x.closePath();x.fillStyle=hex(sampleAt(cols,i/SEG,true,mode));x.fill()}
-  cols.forEach((c,k)=>{const a=(k/7)*2*PI-PI/2,r=(R0+R1)/2;x.fillStyle=lum(c)>0.4?"#141416":"#fff";x.font="700 "+Math.round(W*0.05)+"px "+getComputedStyle(document.body).fontFamily;x.textAlign="center";x.textBaseline="middle";x.fillText(String(k+1),cx+Math.cos(a)*r,cx+Math.sin(a)*r)});
-  pts.forEach(p=>{const a=p.u*2*PI-PI/2,rx=cx+Math.cos(a)*(R1+W*0.035),ry=cx+Math.sin(a)*(R1+W*0.035);
-    x.strokeStyle=ink;x.lineWidth=2;x.beginPath();x.moveTo(cx+Math.cos(a)*(R0-6),cx+Math.sin(a)*(R0-6));x.lineTo(cx+Math.cos(a)*(R1+6),cx+Math.sin(a)*(R1+6));x.stroke();
-    x.fillStyle=hex(p.c);x.beginPath();x.arc(rx,ry,W*0.024,0,2*PI);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
+  x.textAlign="center";x.textBaseline="middle";
+  cols.forEach((c,k)=>{const a=(k/7)*2*PI-PI/2,rr=(R0+R1)/2;x.fillStyle=lum(c)>0.4?"#141416":"#fff";x.font="700 "+Math.round(W*0.05)+"px "+getComputedStyle(document.body).fontFamily;x.fillText(String(k+1),cx+Math.cos(a)*rr,cx+Math.sin(a)*rr)});
+  pts.forEach((p,i)=>{const a=p.u*2*PI-PI/2,rx=cx+Math.cos(a)*(R1+W*0.035),ry=cx+Math.sin(a)*(R1+W*0.035),act=spDrag&&spDrag.k==="h"&&(SP.lock||spDrag.i===i);
+    x.strokeStyle=ink;x.lineWidth=act?3:2;x.beginPath();x.moveTo(cx+Math.cos(a)*(R0-6),cx+Math.sin(a)*(R0-6));x.lineTo(cx+Math.cos(a)*(R1+6),cx+Math.sin(a)*(R1+6));x.stroke();
+    x.fillStyle=hex(p.c);x.beginPath();x.arc(rx,ry,W*(act?0.032:0.026),0,2*PI);x.fill();x.lineWidth=2;x.strokeStyle=ink;x.stroke();
     if(pts.length<=36){const lx=cx+Math.cos(a)*(R0-W*0.06),ly=cx+Math.sin(a)*(R0-W*0.06);x.fillStyle=ink;x.font="700 "+Math.round(W*0.042)+"px ui-monospace,Menlo,monospace";x.fillText(String(p.j),lx,ly)}});
+  x.fillStyle=ink;x.font="600 "+Math.round(W*0.04)+"px ui-monospace,Menlo,monospace";x.fillText((SP.lock?"🔒 ":"🔓 ")+pts.length,cx,cx);
   /* line */cv=$("lineC");const dpr=Math.max(1,window.devicePixelRatio||1),cw=Math.max(200,cv.clientWidth||600),ch=120;
   if(cv.width!==Math.round(cw*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
-  x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,ch);const pad=12,LW=cw-2*pad,top=34,bh=44;
+  x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,ch);const pad=12,LW=cw-2*pad,top=34,bh=44;lineGeom.v={pad,LW,top,bh,cw};
   for(let i=0;i<=LW;i++){x.fillStyle=hex(sampleAt(cols,i/LW,false,mode));x.fillRect(pad+i,top,1.5,bh)}
   x.fillStyle=ink;x.font="700 13px ui-monospace,Menlo,monospace";x.textAlign="center";x.textBaseline="alphabetic";
   for(let k=0;k<7;k++){const px=pad+k/6*LW;x.fillRect(px-1,top+bh,2,6);x.fillText(String(k+1),px,top+bh+20)}
-  const lp=Array.from({length:pts.length},(_,j)=>pts.length===1?0:j/(pts.length-1));
-  lp.forEach((u,j)=>{const px=pad+u*LW,c=sampleAt(cols,u,false,mode);x.fillStyle=hex(c);x.beginPath();x.arc(px,top-12,6,0,2*PI);x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();
+  SP.line.forEach((u,j)=>{const px=pad+u*LW,c=sampleAt(cols,u,false,mode),act=spDrag&&spDrag.k==="l"&&(SP.lock||spDrag.i===j);x.fillStyle=hex(c);x.beginPath();x.arc(px,top-12,act?8:6,0,2*PI);x.fill();x.lineWidth=1.5;x.strokeStyle=ink;x.stroke();
     x.beginPath();x.moveTo(px,top-6);x.lineTo(px,top+bh);x.globalAlpha=.55;x.stroke();x.globalAlpha=1;
-    if(pts.length<=24){x.fillStyle=ink;x.font="600 10px ui-monospace,Menlo,monospace";x.fillText(String(j+1),px,top-22)}});
-  /* list */const lineN=pts.map((_,j)=>({u:lp[j],c:sampleAt(cols,lp[j],false,mode)}));
+    if(SP.line.length<=24){x.fillStyle=ink;x.font="600 10px ui-monospace,Menlo,monospace";x.fillText(String(j+1),px,top-22)}});
+  /* list */const lineN=SP.line.map(u=>({u,c:sampleAt(cols,u,false,mode)}));
   $("pts").innerHTML=pts.map(p=>`<button class="pt" type="button" data-h="${hex(p.c)}"><i style="background:${hex(p.c)}"></i><span>${p.j} · ${hex(p.c)}<br><span style="color:var(--muted)">${r(p.deg,1)}°</span></span></button>`).join("");
   $("pts").querySelectorAll(".pt").forEach(b=>b.onclick=()=>copy(b.dataset.h));
+  $("specLock").textContent=SP.lock?"🔒 נעול":"🔓 פתוח";$("specLock").setAttribute("aria-pressed",String(SP.lock));
   $("addPtsSet").disabled=pts.length!==7;drawSpec.last={pts,lineN}}
+function lineGeom(){return lineGeom.v}
+let spDrag=null;
+function haloHit(e){const {cv,W,cx,R1,R0}=haloGeom(),b=cv.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*W,py=(e.clientY-b.top)/b.height*W,dx=px-cx,dy=py-cx,rad=Math.hypot(dx,dy);
+  const u=wrap1((Math.atan2(dy,dx)+PI/2)/(2*PI));let best=-1,bd=1;SP.halo.forEach((h,i)=>{const d=Math.min(Math.abs(h-u),1-Math.abs(h-u));if(d<bd){bd=d;best=i}});
+  return {u,rad,ring:rad>R0-W*0.08&&rad<R1+W*0.08,near:(bd<Math.min(0.02,0.35/Math.max(1,SP.halo.length))&&rad>R0-W*0.12)?best:-1}}
+function lineHit(e){const g=lineGeom(),cv=$("lineC"),b=cv.getBoundingClientRect();if(!g)return{u:0,near:-1};const px=(e.clientX-b.left)/b.width*g.cw,u=clamp((px-g.pad)/g.LW);
+  let best=-1,bd=1;SP.line.forEach((v,i)=>{const d=Math.abs(v-u);if(d<bd){bd=d;best=i}});return {u,near:bd<(14/g.LW)?best:-1}}
+function addPoint(k,u){if(SP.lock){specCount(SP.halo.length+1);return}
+  const cols=specCols();if(k==="h"){SP.halo.push(u);SP.line.push(clamp(SP.line.length?Math.min(1,SP.line[SP.line.length-1]+0.05):0))}else{SP.line.push(u);SP.halo.push(wrap1((SP.halo[SP.halo.length-1]??0)+1/(SP.halo.length+1)))}
+  $("specN").value=SP.halo.length;drawSpec()}
+function removePoint(i){if(SP.halo.length<=1)return;if(SP.lock){specCount(SP.halo.length-1);return}SP.halo.splice(i,1);SP.line.splice(Math.min(i,SP.line.length-1),1);$("specN").value=SP.halo.length;drawSpec()}
+(function wireSpec(){const H=$("haloC"),L=$("lineC");
+  H.addEventListener("pointerdown",e=>{const h=haloHit(e);if(h.near>=0){H.setPointerCapture(e.pointerId);spDrag={k:"h",i:h.near,last:h.u};drawSpec()}else if(h.ring){addPoint("h",h.u)}});
+  H.addEventListener("pointermove",e=>{if(!spDrag||spDrag.k!=="h")return;const h=haloHit(e);let d=h.u-spDrag.last;if(d>0.5)d-=1;if(d<-0.5)d+=1;spDrag.last=h.u;
+    if(SP.lock)SP.halo=SP.halo.map(v=>wrap1(v+d));else SP.halo[spDrag.i]=wrap1(SP.halo[spDrag.i]+d);$("specRot").value=Math.round(SP.halo[0]*360)%360;drawSpec()});
+  L.addEventListener("pointerdown",e=>{const h=lineHit(e);if(h.near>=0){L.setPointerCapture(e.pointerId);spDrag={k:"l",i:h.near,last:h.u};drawSpec()}else addPoint("l",h.u)});
+  L.addEventListener("pointermove",e=>{if(!spDrag||spDrag.k!=="l")return;const h=lineHit(e);let d=h.u-spDrag.last;spDrag.last=h.u;
+    if(SP.lock){const mn=Math.min(...SP.line),mx=Math.max(...SP.line);d=clamp(d,-mn,1-mx);SP.line=SP.line.map(v=>v+d)}else SP.line[spDrag.i]=clamp(SP.line[spDrag.i]+d);drawSpec()});
+  const up=()=>{if(spDrag){spDrag=null;drawSpec()}};[H,L].forEach(c=>{c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up)});
+  H.addEventListener("dblclick",e=>{const h=haloHit(e);if(h.near>=0)removePoint(h.near)});
+  L.addEventListener("dblclick",e=>{const h=lineHit(e);if(h.near>=0)removePoint(h.near)});
+  $("specLock").onclick=()=>{SP.lock=!SP.lock;drawSpec()};
+  $("specEven").onclick=()=>{const L2=SP.lock;specEvenly(SP.halo.length,SP.halo[0]);SP.lock=L2;drawSpec()};
+  $("specPlus").onclick=()=>specCount(SP.halo.length+1);$("specMinus").onclick=()=>specCount(Math.max(1,SP.halo.length-1));
+  $("specN").addEventListener("input",()=>{const n=+$("specN").value;if(n>=1&&n<=96)specCount(n)});
+  $("specRot").addEventListener("input",()=>{const t=wrap1((+$("specRot").value||0)/360),d=t-(SP.halo[0]??0);SP.halo=SP.halo.map(v=>wrap1(v+d));drawSpec()});
+  ["specSet","specMix"].forEach(id=>$(id).addEventListener("input",drawSpec));
+  window.addEventListener("resize",()=>{clearTimeout(drawSpec.t);drawSpec.t=setTimeout(drawSpec,120)})})();
 function fillSpecSel(){const ps=$("specSet"),pv=ps.value;ps.innerHTML=SETS.map((x,i)=>`<option value="${i}">${x.name.replace(/[<&]/g,"")}</option>`).join("");ps.value=(pv!==""&&+pv<SETS.length)?pv:String(SI)}
-["specSet","specN","specMix","specRot"].forEach(id=>$(id).addEventListener("input",drawSpec));window.addEventListener("resize",()=>{clearTimeout(drawSpec.t);drawSpec.t=setTimeout(drawSpec,120)});
 $("copyPts").onclick=()=>{const L=drawSpec.last;if(!L)return;const name=$("specSet").selectedOptions[0].textContent;
-  copy(`HALO${L.pts.length} ${name} (${$("specMix").value}, rot ${+$("specRot").value||0}°)\n`+L.pts.map(p=>`${p.j}=${hex(p.c)} @${r(p.deg,1)}°`).join("\n")+`\n\nLINE${L.lineN.length} ${name} (1→7)\n`+L.lineN.map((p,j)=>`${j+1}=${hex(p.c)} @${r(p.u*100,1)}%`).join("\n"))};
+  copy(`HALO${L.pts.length} ${name} (${$("specMix").value})\n`+L.pts.map(p=>`${p.j}=${hex(p.c)} @${r(p.deg,1)}°`).join("\n")+`\n\nLINE${L.lineN.length} ${name} (1→7)\n`+L.lineN.map((p,j)=>`${j+1}=${hex(p.c)} @${r(p.u*100,1)}%`).join("\n"))};
 $("addPtsSet").onclick=()=>{const L=drawSpec.last;if(!L||L.pts.length!==7)return;save();const cols=L.pts.map(p=>hex(p.c));SETS.push({name:uniq($("specSet").selectedOptions[0].textContent+" · halo 7"),cols,orig:cols.slice()});SI=SETS.length-1;S.cols=SETS[SI].cols.map(mk);render();toast("נשמר כסט חדש")};
 
 render();renderMid();

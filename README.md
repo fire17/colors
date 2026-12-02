@@ -7,7 +7,7 @@ An interactive colour mechanism for the seven rainbow colours. Live at **https:/
 - Each colour has a chakra card. Research-backed claims and traditional or mystical beliefs are labelled separately.
 - The 21 colour pairs update live, with WCAG contrast and OKLab ΔE.
 - **Sets:** the starting colours are the *Common Set*; the *Chakra Set* is built in too. Make your own set, rename it, or paste a `RAINBOW7` line as a new set. Sets stay in your browser.
-- **Spectrum and halo:** turn any set into a continuous spectrum, shown as a straight line (1 to 7) and as a closed halo ring (7 wraps back to 1). Split it into any number of evenly spaced points (12, for example), rotate the starting point, choose OKLab, sRGB or linear-RGB blending, and copy the points.
+- **Spectrum and halo:** turn any set into a continuous spectrum, shown as a straight line (1 to 7) and as a closed halo ring (7 wraps back to 1). Tap the ring or line to add a point, drag to move it, double-click to remove it. Locked, all points move together and stay evenly spaced; unlocked, each moves on its own. Use + and − or type a count (12, for example), rotate, choose OKLab, sRGB or linear-RGB blending, and copy the points.
 - **Colour piano:** a normal keyboard whose white keys take the colours of a set (C D E F G A B = 1 to 7). Click, touch or use the computer keyboard to play.
 - **Midpoint tool:** pick two colours and see the colour halfway between them in 9 models side by side. They rarely agree. Red and green, for example, give brown in RGB and yellow in HSL.
 - **Save and copy the seven:** one line (`RAINBOW7 1=#… 7=#…`) that `tools/from_paste.py` turns back into an image.

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rainbow Expert</title>
+<meta name="description" content="מנגנון צבעים: שבעת צבעי הקשת, עריכה בכל הפורמטים, פיקרים וסליידרים מסונכרנים, צ'קרות ו-21 זוגות.">
+<style>
+/* Layout: an optics bench. Neutral grey ground so colours are judged fairly; the page accent IS the colour you are editing. */
+:root{
+  --bg:#ececea; --panel:#f7f7f6; --ink:#1a1a1c; --muted:#5b5b61; --line:#d2d2d4; --well:#e2e2e0;
+  --sel:#E53935; --sel-ink:#fff;
+  --f-display:"Avenir Next","Futura","Segoe UI",system-ui,sans-serif;
+  --f-body:system-ui,-apple-system,"Segoe UI","Arial Hebrew",Arial,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141416; --panel:#1d1d20; --ink:#ececee; --muted:#9a9aa3; --line:#2f2f34; --well:#18181b; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141416; --panel:#1d1d20; --ink:#ececee; --muted:#9a9aa3; --line:#2f2f34; --well:#18181b; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1240px;margin-inline:auto;display:grid;gap:28px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,4.4vw,46px);font-weight:600;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:600}
+h3{font-size:15px;font-weight:600}
+.lab{font:600 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.ltr{direction:ltr;unicode-bidi:isolate}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+
+/* header */
+header{padding-top:28px;display:grid;gap:14px}
+.spectrum{height:10px;border-radius:6px}
+.lede{color:var(--muted);max-width:68ch;margin:0}
+.note{font-size:13px;color:var(--muted);max-width:80ch;margin:0;border-inline-start:3px solid var(--line);padding-inline-start:12px}
+
+/* swatch rail, numbered 1..7 left to right */
+.rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.sw{border:0;border-radius:var(--r);padding:12px 10px 10px;min-height:120px;display:grid;align-content:space-between;text-align:center;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);transition:transform .15s}
+.sw .n{font:700 30px/1 var(--f-display)}
+.sw .nm{font-weight:600;font-size:14px}
+.sw .hx{font:12px/1 var(--f-mono);opacity:.85}
+.sw[aria-pressed="true"]{transform:translateY(-6px);box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+@media (max-width:640px){.sw{min-height:84px;padding:8px 2px}.sw .n{font-size:20px}.sw .nm{font-size:11px}.sw .hx{display:none}}
+
+/* editor */
+.editor{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.editor{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:14px;min-width:0}
+.hero-chip{border-radius:10px;height:120px;background:var(--sel);color:var(--sel-ink);display:grid;align-content:end;padding:12px;gap:2px}
+.hero-chip .big{font:600 22px/1.1 var(--f-display)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.facts dt{color:var(--muted)} .facts dd{margin:0}
+.badge{display:inline-block;font:600 11px/1 var(--f-mono);padding:5px 8px;border-radius:999px;background:var(--well);color:var(--muted)}
+.badge.warn{background:#b2402722;color:#c4532f}
+
+/* pickers */
+.pickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.pk{display:grid;gap:8px;min-width:0}
+.pk canvas{display:block;border-radius:10px;touch-action:none;cursor:crosshair;max-width:100%}
+.svrow{display:flex;gap:10px;direction:ltr}
+.native{display:flex;align-items:center;gap:10px}
+.native input{width:64px;height:44px;border:1px solid var(--line);border-radius:10px;background:none;padding:2px}
+
+/* sliders */
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.grp{display:grid;gap:10px;background:var(--well);border-radius:12px;padding:12px;min-width:0}
+.grp header{padding:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.grp .sub{font-size:12px;color:var(--muted)}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) 78px;gap:10px;align-items:center;direction:ltr}
+.row b{font:600 12px var(--f-mono);color:var(--muted)}
+.row input[type=number]{width:100%;font:13px var(--f-mono);padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;border-radius:10px;margin:0;background:var(--track,#888);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:transparent;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 4px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:transparent;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+
+/* formats */
+.fmts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:8px}
+.fmt{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:center;direction:ltr}
+.fmt label{font:600 12px var(--f-mono);color:var(--muted)}
+.fmt input{width:100%;min-width:0;font:13px var(--f-mono);padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.fmt input.bad{border-color:#c4532f}
+.cp{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 9px;font-size:12px}
+
+/* chakra */
+.chakra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:720px){.chakra{grid-template-columns:minmax(0,1fr)}}
+.src{display:grid;gap:6px;padding:14px;border-radius:12px;background:var(--well)}
+.chip{justify-self:start;font:600 11px/1 var(--f-mono);letter-spacing:.06em;padding:5px 8px;border-radius:999px}
+.chip.sci{background:#2b7a5b22;color:#2f8f69}
+.chip.trad{background:#8a5bc422;color:#9a6ad6}
+.src p{margin:0;max-width:62ch}
+
+/* pairs */
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;direction:ltr}
+.pair{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.pair .duo{display:grid;grid-template-columns:1fr 1fr;height:64px;direction:ltr}
+.pair .duo span{display:grid;place-items:center;font:700 18px var(--f-display)}
+.pair .body{direction:rtl;padding:10px 12px;display:grid;gap:5px;align-content:start;font-size:13px}
+.pair .kw{font:600 16px var(--f-display)}
+.pair .m{font:11px var(--f-mono);color:var(--muted);direction:ltr;text-align:right}
+.pair p{margin:0}
+.pair .d{color:var(--muted)}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;font-size:14px}
+.btn.primary{background:var(--sel);color:var(--sel-ink);border-color:transparent}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+.gallery img{width:100%;border-radius:12px;display:block}
+footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
+.mid-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.mid-pick .end{display:grid;gap:8px;background:var(--well);border-radius:12px;padding:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;direction:ltr}
+.chips button{width:34px;height:34px;border-radius:8px;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);font:600 12px var(--f-mono)}
+.chips button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.end .pv{display:flex;align-items:center;gap:10px;direction:ltr}
+.end .pv input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
+.end .pv input[type=text]{flex:1;min-width:0;font:13px var(--f-mono);padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.mids{display:grid;gap:8px}
+.mid{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;direction:ltr}
+.mid .ramp{display:grid;grid-template-columns:1fr 1.4fr 1fr;height:40px;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.mid .ramp i{display:block}
+.mid .ramp i:nth-child(2){box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
+.mid .nm{font:600 12px var(--f-mono);color:var(--muted)}
+.mid .val{font:12px var(--f-mono);overflow-wrap:anywhere;color:var(--muted)}
+.mid .val b{color:var(--ink);font-weight:600}
+@media (max-width:560px){.mid{grid-template-columns:minmax(0,1fr) auto}.mid .nm{grid-column:1/-1}}
+.verdict{font-size:14px;margin:0;max-width:70ch}
+.toast{position:fixed;inset-inline:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="spectrum" id="spectrum"></div>
+    <span class="lab">Rainbow Expert · מנגנון צבעים</span>
+    <h1>שבעת צבעי הקשת, בכל הפורמטים</h1>
+    <p class="lede">בחר צבע מ-1 עד 7 וערוך אותו בכל דרך: פיקרים, סליידרים מכל מודל צבע, או הקלדה ישירה של ערך. הכל מסונכרן בזמן אמת, כולל הצ'קרה ו-21 הזוגות.</p>
+    <p class="note">הצמדת צבעי הקשת לצ'קרות היא מודרנית, מהמאה ה-20 במערב. בטקסט הטנטרי הקלאסי (1577) הצבעים שונים לגמרי. גם השבע הוא בחירה: ניוטון הוסיף את האינדיגו כדי להגיע ל-7, כמו שבעת התווים בסולם.</p>
+  </header>
+
+  <nav class="rail ltr" id="rail" aria-label="שבעת הצבעים"></nav>
+
+  <section class="editor">
+    <aside class="panel" id="summary"></aside>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+        <h2>פיקרים</h2><span class="lab">picker</span>
+      </div>
+      <div class="pickers">
+        <div class="pk"><h3>ריבוע HSV + פס גוון</h3>
+          <div class="svrow"><canvas id="sv" width="200" height="200" style="width:200px;height:200px"></canvas><canvas id="hue" width="24" height="200" style="width:24px;height:200px"></canvas></div></div>
+        <div class="pk"><h3>גלגל HSL</h3><canvas id="wheel" width="200" height="200" style="width:200px;height:200px"></canvas>
+          <span class="sub" style="font-size:12px;color:var(--muted)">זווית = גוון · מרחק מהמרכז = רוויה</span></div>
+        <div class="pk"><h3>מישור OKLCH</h3><canvas id="okp" width="200" height="200" style="width:200px;height:200px"></canvas>
+          <span style="font-size:12px;color:var(--muted)">ימינה = כרומה · למעלה = בהירות · שקוף = מחוץ ל-sRGB</span></div>
+        <div class="pk"><h3>פיקר המערכת</h3>
+          <div class="native"><input type="color" id="native" aria-label="פיקר המערכת"><span style="font-size:13px;color:var(--muted)">הפיקר המובנה של המכשיר</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>סליידרים לפי מודל צבע</h2><span class="lab">channels</span>
+    </div>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>כל הפורמטים</h2><span class="lab">הקלד ערך בכל שורה</span>
+    </div>
+    <div class="fmts" id="fmts"></div>
+  </section>
+
+  <section class="panel" id="chakra"></section>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>21 הזוגות</h2><span class="lab">מתעדכן חי מהצבעים שלך</span>
+    </div>
+    <p class="note">ניגודיות = יחס WCAG (מעל 4.5 קריא לטקסט). מרחק = ΔE ב-OKLab (מעל 0.1 שונה בבירור). השורה האפורה היא תורת העיצוב, השורה השנייה היא המסורת.</p>
+    <div class="pairs" id="pairs"></div>
+  </section>
+
+  <section class="panel">
+    <h2>התמונות המקוריות</h2>
+    <div class="gallery">
+      <img src="assets/rainbow7.png" alt="שבעת צבעי הקשת, ממוספרים 1 עד 7 עם הצ'קרות" loading="lazy">
+      <img src="assets/pairs21.png" alt="21 זוגות הצבעים עם מילת מפתח לכל זוג" loading="lazy">
+    </div>
+  </section>
+
+  <section class="panel" id="midbox">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>האמצע בין שני צבעים</h2><span class="lab">midpoint · לפי כל מודל</span>
+    </div>
+    <p class="lede" style="margin:0">בחר שני צבעים, מהשבעה או כל צבע אחר. כל שורה מחשבת את האמצע לפי מודל צבע אחר: ממוצע של הערכים באותו מודל. כך רואים אם "האמצע" באמת אותו דבר בכל מודל.</p>
+    <div class="mid-pick">
+      <div class="end"><h3>צבע א</h3><div class="chips" id="chipsA"></div><div class="pv"><input type="color" id="midA" aria-label="צבע א"><input type="text" id="midAhex" aria-label="צבע א HEX" spellcheck="false"></div></div>
+      <div class="end"><h3>צבע ב</h3><div class="chips" id="chipsB"></div><div class="pv"><input type="color" id="midB" aria-label="צבע ב"><input type="text" id="midBhex" aria-label="צבע ב HEX" spellcheck="false"></div></div>
+    </div>
+    <p class="verdict" id="midVerdict"></p>
+    <div class="mids" id="mids"></div>
+  </section>
+
+  <section class="panel" id="sendbox">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>שמור ושלח לסוכן</h2><span class="lab">save · copy · paste</span>
+    </div>
+    <p class="lede" style="margin:0">כשהשבעה נראים לך נכון, לחץ על הכפתור והדבק בקבוצת Rainbow Expert. תקבל בחזרה תמונה עם הצבעים שבחרת.</p>
+    <pre id="payload" class="mono ltr" style="margin:0;padding:12px;border-radius:10px;background:var(--well);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px"></pre>
+    <div class="tools"><button class="btn primary" id="copySeven" type="button">שמור והעתק את השבעה</button></div>
+  </section>
+
+  <section class="tools">
+    <button class="btn" id="copyCss">העתק כמשתני CSS</button>
+    <button class="btn" id="copyJson">העתק JSON</button>
+    <button class="btn" id="reset">אפס לצבעי ברירת המחדל</button>
+  </section>
+
+  <footer>
+    <span>השינויים נשמרים רק בדפדפן שלך.</span>
+    <span>"מבוסס מחקר" = ממצא מדעי או עובדה פיזיקלית. "מסורת" = אמונה, מיסטיקה או מנהג תרבותי.</span>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ---------- colour math ---------- */
+const PI=Math.PI, clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const toLin=c=>{const s=Math.sign(c),a=Math.abs(c);return s*(a<=0.04045?a/12.92:Math.pow((a+0.055)/1.055,2.4))};
+const toGam=c=>{const s=Math.sign(c),a=Math.abs(c);return s*(a<=0.0031308?12.92*a:1.055*Math.pow(a,1/2.4)-0.055)};
+const mul=(M,v)=>M.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
+const M_RGB_XYZ=[[0.41239079926595934,0.357584339383878,0.1804807884018343],[0.21263900587151027,0.715168678767756,0.07219231536073371],[0.01933081871559182,0.11919477979462598,0.9505321522496607]];
+const M_XYZ_RGB=[[3.2409699419045226,-1.537383177570094,-0.4986107602930034],[-0.9692436362808796,1.8759675015077202,0.04155505740717559],[0.05563007969699366,-0.20397695888897652,1.0569715142428786]];
+const M_D65_D50=[[1.0479298208405488,0.022946793341019088,-0.05019222954313557],[0.029627815688159344,0.990434484573249,-0.01707382502938514],[-0.009243058152591178,0.015055144896577895,0.7518742899580008]];
+const M_D50_D65=[[0.9554734527042182,-0.023098536874261423,0.0632593086610217],[-0.028369706963208136,1.0099954580058226,0.021041398966943008],[0.012314001688319899,-0.020507696433477912,1.3303659366080753]];
+const M_XYZ_P3=[[2.493496911941425,-0.9313836179191239,-0.40271078445071684],[-0.8294889695615747,1.7626640603183463,0.023624685841943577],[0.03584583024378447,-0.07617238926804182,0.9568845240076872]];
+const M_P3_XYZ=[[0.4865709486482162,0.26566769316909306,0.1982172852343625],[0.2289745640697488,0.6917385218365064,0.079286914093745],[0,0.04511338185890264,1.043944368900976]];
+const D50=[0.3457/0.3585,1,(1-0.3457-0.3585)/0.3585];
+const rgb2xyz=rgb=>mul(M_RGB_XYZ,rgb.map(toLin));
+const xyz2rgb=xyz=>mul(M_XYZ_RGB,xyz).map(toGam);
+function rgb2oklab(rgb){const [r,g,b]=rgb.map(toLin);
+  const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b),m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b),s=Math.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b);
+  return [0.2104542553*l+0.7936177850*m-0.0040720468*s,1.9779984951*l-2.4285922050*m+0.4505937099*s,0.0259040371*l+0.7827717662*m-0.8086757660*s]}
+function oklab2rgb([L,a,b]){const l=(L+0.3963377774*a+0.2158037573*b)**3,m=(L-0.1055613458*a-0.0638541728*b)**3,s=(L-0.0894841775*a-1.2914855480*b)**3;
+  return [4.0767416621*l-3.3077115913*m+0.2309699292*s,-1.2684380046*l+2.6097574011*m-0.3413193965*s,-0.0041960863*l-0.7034186147*m+1.7076147010*s].map(toGam)}
+const lab2lch=([L,a,b])=>{let H=Math.atan2(b,a)*180/PI;if(H<0)H+=360;return [L,Math.hypot(a,b),H]};
+const lch2lab=([L,C,H])=>[L,C*Math.cos(H*PI/180),C*Math.sin(H*PI/180)];
+const E=216/24389,K=24389/27;
+function rgb2lab(rgb){const x=mul(M_D65_D50,rgb2xyz(rgb)).map((v,i)=>v/D50[i]);const f=x.map(t=>t>E?Math.cbrt(t):(K*t+16)/116);
+  return [116*f[1]-16,500*(f[0]-f[1]),200*(f[1]-f[2])]}
+function lab2rgb([L,a,b]){const fy=(L+16)/116,fx=a/500+fy,fz=fy-b/200;
+  const x=[fx**3>E?fx**3:(116*fx-16)/K, L>K*E?fy**3:L/K, fz**3>E?fz**3:(116*fz-16)/K].map((v,i)=>v*D50[i]);
+  return xyz2rgb(mul(M_D50_D65,x))}
+function hueOf([r,g,b]){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(d<1e-6)return NaN;let h;
+  if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;return h<0?h+360:h}
+function rgb2hsl(rgb){const mx=Math.max(...rgb),mn=Math.min(...rgb),l=(mx+mn)/2,d=mx-mn;const s=d<1e-6?0:d/(1-Math.abs(2*l-1));return [hueOf(rgb),s,l]}
+function hsl2rgb([h,s,l]){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return [f(0),f(8),f(4)]}
+function rgb2hsv(rgb){const v=Math.max(...rgb),d=v-Math.min(...rgb);return [hueOf(rgb),v?d/v:0,v]}
+function hsv2rgb([h,s,v]){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return [f(5),f(3),f(1)]}
+function rgb2hwb(rgb){return [hueOf(rgb),Math.min(...rgb),1-Math.max(...rgb)]}
+function hwb2rgb([h,w,bk]){if(w+bk>=1){const g=w/(w+bk);return [g,g,g]}return hsl2rgb([h,1,.5]).map(c=>c*(1-w-bk)+w)}
+function rgb2cmyk(rgb){const k=1-Math.max(...rgb);if(k>=1-1e-9)return [0,0,0,1];return [...rgb.map(c=>(1-c-k)/(1-k)),k]}
+const cmyk2rgb=([c,m,y,k])=>[c,m,y].map(v=>(1-v)*(1-k));
+const inGamut=rgb=>rgb.every(c=>c>=-1e-4&&c<=1+1e-4);
+const clampRgb=rgb=>rgb.map(c=>clamp(c));
+const hex=rgb=>"#"+clampRgb(rgb).map(c=>Math.round(c*255).toString(16).padStart(2,"0")).join("").toUpperCase();
+function parseHex(s){const m=String(s).trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);if(!m)return null;let h=m[1];if(h.length===3)h=[...h].map(c=>c+c).join("");return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255)}
+const lum=rgb=>rgb2xyz(clampRgb(rgb))[1];
+const contrast=(a,b)=>{const x=lum(a)+.05,y=lum(b)+.05;return Math.max(x,y)/Math.min(x,y)};
+const dE=(a,b)=>{const p=rgb2oklab(a),q=rgb2oklab(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])};
+const r=(x,d=0)=>{const v=Number(x.toFixed(d));return Object.is(v,-0)?0:v};
+function nums(s){return (String(s).match(/-?\d*\.?\d+(?:e-?\d+)?/gi)||[]).map(Number)}
+function waveNm(h){if(isNaN(h))return null;const T=[[0,700],[15,620],[30,600],[45,585],[60,575],[90,560],[120,530],[150,505],[180,490],[210,475],[240,460],[260,440],[275,410]];
+  if(h>275&&h<345)return "לא ספקטרלי (ארגמן)";if(h>=345)return "≈ 700 nm";
+  for(let i=1;i<T.length;i++)if(h<=T[i][0]){const[a,x]=T[i-1],[b,y]=T[i];return "≈ "+Math.round(x+(y-x)*(h-a)/(b-a))+" nm"}return "≈ 410 nm"}
+
+/* ---------- data ---------- */
+const DEFAULTS=["#E53935","#FB8C00","#FDD835","#43A047","#1E88E5","#3949AB","#8E24AA"];
+const NAMES=["אדום","כתום","צהוב","ירוק","כחול","אינדיגו","סגול"];
+const CH=[
+ {sk:"Muladhara",he:"צ'קרת הבסיס",loc:"בסיס עמוד השדרה",el:"אדמה",bija:"LAM",pet:4,
+  sci:"אורך הגל הארוך ביותר שהעין רואה (620 עד 750 ננומטר). מעורר ערנות ודריכות וקשור לתחושת סכנה. ממצאים מפורסמים (ביצוע פחות טוב במבחנים, יותר ניצחונות בספורט) לא תמיד שוחזרו.",
+  trad:"הישרדות, ביטחון, שורשים, הגוף. בסין צבע של מזל ושמחה, בהודו צבע החתונה."},
+ {sk:"Svadhisthana",he:"צ'קרת המקודש",loc:"מתחת לטבור",el:"מים",bija:"VAM",pet:6,
+  sci:"מעט מחקר ישיר. בשיווק נחשב חם, חברתי ומעורר תיאבון, אבל הראיות חלשות.",
+  trad:"יצירה, מיניות, רגש והנאה. גלימות הזעפרן של נזירים בהינדואיזם ובבודהיזם מסמלות ויתור והתמסרות."},
+ {sk:"Manipura",he:"צ'קרת מקלעת השמש",loc:"מקלעת השמש",el:"אש",bija:"RAM",pet:10,
+  sci:"העין רגישה במיוחד לאזור הצהוב-ירוק, ולכן צהוב בולט מכל צבע אחר: תמרורי אזהרה, מוניות. ההשפעה על מצב רוח לא חד-משמעית.",
+  trad:"כוח רצון, זהות, ביטחון עצמי ועיכול. בסין צבע הקיסר, בבודהיזם הדרך האמצעית."},
+ {sk:"Anahata",he:"צ'קרת הלב",loc:"מרכז החזה",el:"אוויר",bija:"YAM",pet:12,
+  sci:"חשיפה לטבע מורידה סטרס ומשפרת החלמה (אולריך, 1984: חולים עם חלון לעצים החלימו מהר יותר). הממצא הוא על הטבע, לא בהכרח על הצבע.",
+  trad:"אהבה, חמלה ואיזון. הצ'קרה האמצעית שמחברת בין שלוש התחתונות לשלוש העליונות. באסלאם צבע קדוש של גן עדן."},
+ {sk:"Vishuddha",he:"צ'קרת הגרון",loc:"הגרון",el:"אתר (חלל)",bija:"HAM",pet:16,
+  sci:"הממצא החזק ביותר ברשימה: אור כחול מדכא מלטונין ומגביר ערנות. בסקרים בכל העולם כחול הוא הצבע האהוב ביותר.",
+  trad:"תקשורת, אמת וביטוי עצמי. קרישנה ווישנו מצוירים בעור כחול. במזרח התיכון כחול מגן מעין הרע."},
+ {sk:"Ajna",he:"צ'קרת העין השלישית",loc:"בין הגבות",el:"תודעה",bija:"OM",pet:2,
+  sci:"כמעט אין מחקר פסיכולוגי ייחודי, ורוב האנשים לא מבדילים אותו מכחול. הצבען מגיע מצמח האינדיגו, מהצבענים העתיקים בעולם.",
+  trad:"אינטואיציה, ראייה פנימית וחוכמה. נקודת הבינדי בין הגבות בהודו."},
+ {sk:"Sahasrara",he:"צ'קרת הכתר",loc:"קודקוד הראש",el:"מעבר ליסודות",bija:"שקט",pet:1000,
+  sci:"אורך הגל הקצר ביותר שהעין רואה. הסגול הצורי היה יקר מזהב, ולכן הפך לסמל מלוכה (עובדה היסטורית, לא פסיכולוגית).",
+  trad:"רוחניות, חיבור לאלוהי והארה. בקבלה הכתר הוא ספירת כתר, העליונה."}];
+const PAIRS={"1,2":["תשוקה","צבעים שכנים, הרמוניה חמה ואנרגטית.","הגוף פוגש את ההנאה: חיוניות ואש חיים."],
+"1,3":["דחף","חם וזועק, הזוג שהכי מושך עין.","הישרדות ורצון: מוטיבציה, יוזמה, פעולה."],
+"1,4":["אהבה מקורקעת","משלימים, ניגוד חזק. קשה להבחין בהם בעיוורון צבעים.","הגוף והלב: אהבה שעומדת על הקרקע."],
+"1,5":["אש ומים","חם מול קר, ניגוד חזק ושמור.","כוח שמוצא מילים: לדבר אמת בעוצמה."],
+"1,6":["בטן וחזון","ניגוד עמוק, דרמטי ואצילי.","תחושת בטן שהופכת לראייה."],
+"1,7":["מהשורש לכתר","שני קצוות הקשת; במעגל הצבעים מגנטה מחברת ביניהם.","האדמה והשמיים: רוחניות בגוף."],
+"2,3":["שמחה","שכנים, הזוג הכי עליז: שקיעה, הדרים.","יצירתיות שיודעת מה היא רוצה."],
+"2,4":["חום רגשי","טבעי ורענן: פרי ועלה.","רגש שעובר דרך הלב: חיבה, קירבה."],
+"2,5":["לבטא רגש","משלימים, הניגוד הפופולרי בקולנוע (Teal and Orange).","רגש שמוצא קול: אמנות, שירה."],
+"2,6":["חזון אמנותי","שקיעה מול לילה, ניגוד עשיר.","יצירה וראייה פנימית: האמן החוזה."],
+"2,7":["מיניות מקודשת","ניגוד מפתיע ונועז.","הנאה פוגשת רוח: הקודש שבתשוקה."],
+"3,4":["צמיחה","שכנים, אביב. העין רגישה ביותר בדיוק כאן.","עשייה מתוך אהבה."],
+"3,5":["בהירות","בהיר מול כהה, מצוין לקריאה.","ביטחון שמדבר: מנהיגות."],
+"3,6":["שכל ואינטואיציה","כמעט משלימים, הניגוד הכי חזק בבהירות.","ההיגיון וההרגשה יחד."],
+"3,7":["אגו והתמסרות","משלימים קלאסיים, ניגוד מלכותי.","ה\"אני\" פוגש את מה שמעבר לו."],
+"4,5":["לדבר מהלב","שכנים קרירים: טבע ומים.","אמת חומלת: לומר דברים קשים ברכות."],
+"4,6":["חוכמה חומלת","עמוק ושקט, יער בלילה.","לראות אנשים לעומק, באהבה."],
+"4,7":["אהבה אלוהית","משלים חלקית: לבנדר, ענבים.","אהבה אישית שהופכת לאהבה לכל."],
+"5,6":["אמת פנימית","שכנים כמעט זהים, מונוכרומי.","לומר את מה שרואים בפנים."],
+"5,7":["תפילה","קרירים ושכנים, לילי ועמוק.","הקול שעולה למעלה: מנטרה, תפילה."],
+"6,7":["הארה","הקצה העליון של הקשת.","שתי הצ'קרות העליונות: תודעה טהורה."]};
+
+/* ---------- state ---------- */
+const KEY="rainbow-expert-v1";
+function fresh(){return DEFAULTS.map(h=>{const rgb=parseHex(h);return {rgb,hue:hueOf(rgb),okh:lab2lch(rgb2oklab(rgb))[2]}})}
+let S={cols:fresh(),sel:0};
+try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&Array.isArray(j.cols)&&j.cols.length===7){S.cols=j.cols.map(h=>{const rgb=parseHex(h)||[0,0,0];return {rgb,hue:isNaN(hueOf(rgb))?0:hueOf(rgb),okh:lab2lch(rgb2oklab(rgb))[2]}});S.sel=clamp(j.sel|0,0,6)}}catch(e){}
+let live=null; // {gid, vals, out}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cols:S.cols.map(c=>hex(c.rgb)),sel:S.sel}))}catch(e){}};
+const cur=()=>S.cols[S.sel];
+const hueFor=(c,h)=>isNaN(h)?c.hue:h;
+const okFor=c=>{const l=lab2lch(rgb2oklab(c.rgb));if(l[1]<0.002)l[2]=c.okh;return l};
+
+/* ---------- slider groups (display units) ---------- */
+const G=[
+ {id:"rgb",name:"RGB",sub:"אדום · ירוק · כחול",ch:[["R",0,255,1],["G",0,255,1],["B",0,255,1]],
+  get:c=>c.rgb.map(v=>v*255),set:v=>v.map(x=>x/255)},
+ {id:"hsl",name:"HSL",sub:"גוון · רוויה · בהירות",hue:0,ch:[["H",0,360,1],["S",0,100,.1],["L",0,100,.1]],
+  get:c=>{const[h,s,l]=rgb2hsl(c.rgb);return[hueFor(c,h),s*100,l*100]},set:v=>hsl2rgb([v[0],v[1]/100,v[2]/100])},
+ {id:"hsv",name:"HSV / HSB",sub:"גוון · רוויה · ערך",hue:0,ch:[["H",0,360,1],["S",0,100,.1],["V",0,100,.1]],
+  get:c=>{const[h,s,v]=rgb2hsv(c.rgb);return[hueFor(c,h),s*100,v*100]},set:v=>hsv2rgb([v[0],v[1]/100,v[2]/100])},
+ {id:"hwb",name:"HWB",sub:"גוון · לבן · שחור",hue:0,ch:[["H",0,360,1],["W",0,100,.1],["B",0,100,.1]],
+  get:c=>{const[h,w,b]=rgb2hwb(c.rgb);return[hueFor(c,h),w*100,b*100]},set:v=>hwb2rgb([v[0],v[1]/100,v[2]/100])},
+ {id:"cmyk",name:"CMYK",sub:"דפוס, חישוב פשוט בלי פרופיל",ch:[["C",0,100,.1],["M",0,100,.1],["Y",0,100,.1],["K",0,100,.1]],
+  get:c=>rgb2cmyk(c.rgb).map(v=>v*100),set:v=>cmyk2rgb(v.map(x=>x/100))},
+ {id:"oklch",name:"OKLCH",sub:"אחיד לעין: בהירות · כרומה · גוון",ok:2,ch:[["L",0,100,.1],["C",0,0.37,0.001],["H",0,360,.1]],
+  get:c=>{const[L,C,H]=okFor(c);return[L*100,C,H]},set:v=>oklab2rgb(lch2lab([v[0]/100,v[1],v[2]]))},
+ {id:"oklab",name:"OKLab · ניואנסים",sub:"a: ירוק ↔ מגנטה · b: כחול ↔ צהוב",ch:[["L",0,100,.1],["a",-0.4,0.4,0.001],["b",-0.4,0.4,0.001]],
+  get:c=>{const[L,a,b]=rgb2oklab(c.rgb);return[L*100,a,b]},set:v=>oklab2rgb([v[0]/100,v[1],v[2]])},
+ {id:"lab",name:"CIELAB (D50)",sub:"התקן של תעשיית הצבע",ch:[["L",0,100,.1],["a",-128,127,.1],["b",-128,127,.1]],
+  get:c=>rgb2lab(c.rgb),set:v=>lab2rgb(v)}];
+const dec=st=>st>=1?0:st>=.1?1:3;
+
+function setFrom(gid,vals){const g=G.find(x=>x.id===gid),c=cur(),raw=g.set(vals);
+  c.rgb=clampRgb(raw);if(g.hue!==undefined)c.hue=vals[g.hue];else if(!isNaN(hueOf(c.rgb)))c.hue=hueOf(c.rgb);
+  if(g.ok!==undefined)c.okh=vals[g.ok];else{const l=lab2lch(rgb2oklab(c.rgb));if(l[1]>=0.002)c.okh=l[2]}
+  live={gid,vals,out:!inGamut(raw)};render(gid)}
+function setRgb(rgb,src){const c=cur();c.rgb=clampRgb(rgb);const h=hueOf(c.rgb);if(!isNaN(h))c.hue=h;const l=lab2lch(rgb2oklab(c.rgb));if(l[1]>=0.002)c.okh=l[2];live=null;render(src)}
+
+/* ---------- build DOM ---------- */
+const $=id=>document.getElementById(id);
+const rail=$("rail");
+NAMES.forEach((n,i)=>{const b=document.createElement("button");b.className="sw";b.id="sw"+i;b.type="button";
+  b.innerHTML=`<span class="n">${i+1}</span><span class="nm" dir="rtl">${n}</span><span class="hx"></span>`;
+  b.onclick=()=>{S.sel=i;live=null;render()};rail.appendChild(b)});
+
+const groupsEl=$("groups");
+G.forEach(g=>{const d=document.createElement("div");d.className="grp";
+  d.innerHTML=`<header><h3 class="ltr">${g.name}</h3><span class="sub">${g.sub}</span></header>`+
+   g.ch.map(([k,mn,mx,st],i)=>`<div class="row"><b>${k}</b><input type="range" id="${g.id}-r${i}" min="${mn}" max="${mx}" step="${st}" aria-label="${g.name} ${k}"><input type="number" id="${g.id}-n${i}" min="${mn}" max="${mx}" step="${st}" aria-label="${g.name} ${k} ערך"></div>`).join("");
+  groupsEl.appendChild(d);
+  g.ch.forEach((_,i)=>{
+    $(`${g.id}-r${i}`).addEventListener("input",()=>{$(`${g.id}-n${i}`).value=$(`${g.id}-r${i}`).value;setFrom(g.id,g.ch.map((__,j)=>Number($(`${g.id}-r${j}`).value)))});
+    $(`${g.id}-n${i}`).addEventListener("input",e=>{const v=Number(e.target.value);if(!isFinite(v))return;$(`${g.id}-r${i}`).value=v;setFrom(g.id,g.ch.map((__,j)=>Number($(`${g.id}-n${j}`).value)))});
+  })});
+
+const F=[
+ ["HEX",c=>hex(c.rgb),s=>parseHex(s)],
+ ["RGB",c=>{const v=clampRgb(c.rgb).map(x=>Math.round(x*255));return`rgb(${v.join(" ")})`},s=>{const n=nums(s);return n.length>=3?n.slice(0,3).map(x=>x/255):null}],
+ ["HSL",c=>{const[h,s,l]=rgb2hsl(c.rgb);return`hsl(${r(hueFor(c,h))} ${r(s*100,1)}% ${r(l*100,1)}%)`},s=>{const n=nums(s);return n.length>=3?hsl2rgb([n[0],n[1]/100,n[2]/100]):null}],
+ ["HSV",c=>{const[h,s,v]=rgb2hsv(c.rgb);return`hsv(${r(hueFor(c,h))} ${r(s*100,1)}% ${r(v*100,1)}%)`},s=>{const n=nums(s);return n.length>=3?hsv2rgb([n[0],n[1]/100,n[2]/100]):null}],
+ ["HWB",c=>{const[h,w,b]=rgb2hwb(c.rgb);return`hwb(${r(hueFor(c,h))} ${r(w*100,1)}% ${r(b*100,1)}%)`},s=>{const n=nums(s);return n.length>=3?hwb2rgb([n[0],n[1]/100,n[2]/100]):null}],
+ ["CMYK",c=>`cmyk(${rgb2cmyk(c.rgb).map(v=>r(v*100,1)+"%").join(" ")})`,s=>{const n=nums(s);return n.length>=4?cmyk2rgb(n.slice(0,4).map(x=>x/100)):null}],
+ ["OKLCH",c=>{const[L,C,H]=okFor(c);return`oklch(${r(L*100,2)}% ${r(C,4)} ${r(H,2)})`},s=>{const n=nums(s);if(n.length<3)return null;const L=/%/.test(s)||n[0]>1?n[0]/100:n[0];return oklab2rgb(lch2lab([L,n[1],n[2]]))}],
+ ["OKLab",c=>{const[L,a,b]=rgb2oklab(c.rgb);return`oklab(${r(L*100,2)}% ${r(a,4)} ${r(b,4)})`},s=>{const n=nums(s);if(n.length<3)return null;const L=/%/.test(s)||n[0]>1?n[0]/100:n[0];return oklab2rgb([L,n[1],n[2]])}],
+ ["LAB",c=>`lab(${rgb2lab(c.rgb).map(v=>r(v,2)).join(" ")})`,s=>{const n=nums(s);return n.length>=3?lab2rgb(n.slice(0,3)):null}],
+ ["LCH",c=>`lch(${lab2lch(rgb2lab(c.rgb)).map(v=>r(v,2)).join(" ")})`,s=>{const n=nums(s);return n.length>=3?lab2rgb(lch2lab(n.slice(0,3))):null}],
+ ["XYZ D65",c=>`color(xyz-d65 ${rgb2xyz(c.rgb).map(v=>r(v,5)).join(" ")})`,s=>{const n=nums(s.replace(/d65/i,""));return n.length>=3?xyz2rgb(n.slice(-3)):null}],
+ ["Display P3",c=>`color(display-p3 ${mul(M_XYZ_P3,rgb2xyz(c.rgb)).map(toGam).map(v=>r(v,4)).join(" ")})`,s=>{const n=nums(s.replace(/p3/i,""));return n.length>=3?xyz2rgb(mul(M_P3_XYZ,n.slice(-3).map(toLin))):null}],
+ ["Decimal",c=>String(parseInt(hex(c.rgb).slice(1),16)),s=>{const v=parseInt(String(s).trim(),10);return isFinite(v)&&v>=0&&v<=0xFFFFFF?[(v>>16)&255,(v>>8)&255,v&255].map(x=>x/255):null}]];
+const fmtEl=$("fmts");
+F.forEach(([n,,p],i)=>{const d=document.createElement("div");d.className="fmt";
+  d.innerHTML=`<label for="fmt${i}">${n}</label><input id="fmt${i}" spellcheck="false" autocomplete="off"><button class="cp" type="button" data-i="${i}">העתק</button>`;
+  fmtEl.appendChild(d);
+  const inp=d.querySelector("input");
+  inp.addEventListener("input",()=>{const v=p(inp.value);if(v&&v.every(isFinite)){inp.classList.remove("bad");setRgb(v,"fmt"+i)}else inp.classList.add("bad")});
+  inp.addEventListener("blur",()=>{inp.classList.remove("bad");render()});
+  d.querySelector("button").onclick=()=>copy(inp.value)});
+
+/* ---------- pickers ---------- */
+const sv=$("sv"),hueC=$("hue"),wheel=$("wheel"),okp=$("okp"),native=$("native");
+function drag(el,fn){el.addEventListener("pointerdown",e=>{el.setPointerCapture(e.pointerId);fn(e);const mv=ev=>fn(ev),up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up)};el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up)})}
+const pos=(el,e)=>{const b=el.getBoundingClientRect();return[clamp((e.clientX-b.left)/b.width),clamp((e.clientY-b.top)/b.height)]};
+drag(sv,e=>{const[x,y]=pos(sv,e);const v=G[2].get(cur());setFrom("hsv",[v[0],x*100,(1-y)*100])});
+drag(hueC,e=>{const[,y]=pos(hueC,e);const v=G[2].get(cur());setFrom("hsv",[y*360,v[1],v[2]])});
+drag(wheel,e=>{const[x,y]=pos(wheel,e);const dx=x-.5,dy=y-.5;let h=Math.atan2(dy,dx)*180/PI;if(h<0)h+=360;const s=Math.min(1,Math.hypot(dx,dy)*2);const v=G[1].get(cur());setFrom("hsl",[h,s*100,v[2]])});
+drag(okp,e=>{const[x,y]=pos(okp,e);const v=G[5].get(cur());setFrom("oklch",[(1-y)*100,x*0.37,v[2]])});
+native.addEventListener("input",()=>{const v=parseHex(native.value);if(v)setRgb(v,"native")});
+
+function ring(ctx,x,y,col){ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.beginPath();ctx.arc(x,y,8,0,2*PI);ctx.stroke();ctx.lineWidth=1;ctx.strokeStyle="rgba(0,0,0,.6)";ctx.beginPath();ctx.arc(x,y,10,0,2*PI);ctx.stroke()}
+function drawPickers(){const c=cur(),W=200;
+  const[hh,ss,vv]=G[2].get(c);
+  let x=sv.getContext("2d");x.fillStyle=hex(hsv2rgb([hh,1,1]));x.fillRect(0,0,W,W);
+  let gr=x.createLinearGradient(0,0,W,0);gr.addColorStop(0,"#fff");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,W,W);
+  gr=x.createLinearGradient(0,0,0,W);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"#000");x.fillStyle=gr;x.fillRect(0,0,W,W);
+  ring(x,ss/100*W,(1-vv/100)*W);
+  x=hueC.getContext("2d");gr=x.createLinearGradient(0,0,0,W);for(let i=0;i<=12;i++)gr.addColorStop(i/12,hex(hsv2rgb([i*30,1,1])));x.fillStyle=gr;x.fillRect(0,0,24,W);
+  x.fillStyle="#fff";x.fillRect(0,hh/360*W-2,24,4);x.strokeStyle="rgba(0,0,0,.6)";x.strokeRect(0,hh/360*W-2,24,4);
+  const[h2,s2,l2]=G[1].get(c);x=wheel.getContext("2d");let im=x.createImageData(W,W),d=im.data;
+  for(let j=0;j<W;j++)for(let i=0;i<W;i++){const dx=(i+.5)/W-.5,dy=(j+.5)/W-.5,rr=Math.hypot(dx,dy)*2,k=(j*W+i)*4;if(rr>1){d[k+3]=0;continue}
+    let h=Math.atan2(dy,dx)*180/PI;if(h<0)h+=360;const p=hsl2rgb([h,rr,l2/100]);d[k]=p[0]*255;d[k+1]=p[1]*255;d[k+2]=p[2]*255;d[k+3]=255}
+  x.putImageData(im,0,0);const a=h2*PI/180;ring(x,W/2+Math.cos(a)*s2/100*W/2,W/2+Math.sin(a)*s2/100*W/2);
+  const[L,C,H]=G[5].get(c);x=okp.getContext("2d");im=x.createImageData(W,W);d=im.data;
+  for(let j=0;j<W;j++)for(let i=0;i<W;i++){const p=oklab2rgb(lch2lab([1-(j+.5)/W,(i+.5)/W*0.37,H])),k=(j*W+i)*4;
+    if(inGamut(p)){d[k]=p[0]*255;d[k+1]=p[1]*255;d[k+2]=p[2]*255;d[k+3]=255}else{const ch=((i>>3)+(j>>3))&1;d[k]=d[k+1]=d[k+2]=ch?128:96;d[k+3]=40}}
+  x.putImageData(im,0,0);ring(x,C/0.37*W,(1-L/100)*W)}
+let raf=0;const schedulePickers=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawPickers()})};
+
+/* ---------- render ---------- */
+function render(src){const c=cur(),H=hex(c.rgb),light=lum(c.rgb)>0.4;
+  document.documentElement.style.setProperty("--sel",H);document.documentElement.style.setProperty("--sel-ink",light?"#141416":"#ffffff");
+  $("spectrum").style.background=`linear-gradient(90deg,${S.cols.map(k=>hex(k.rgb)).join(",")})`;
+  S.cols.forEach((k,i)=>{const b=$("sw"+i),hx=hex(k.rgb);b.style.background=hx;b.style.color=lum(k.rgb)>0.4?"#141416":"#fff";b.querySelector(".hx").textContent=hx;b.setAttribute("aria-pressed",String(i===S.sel))});
+  G.forEach(g=>{const vals=(live&&live.gid===g.id)?live.vals:g.get(c);
+    g.ch.forEach(([,mn,mx,st],i)=>{const R=$(`${g.id}-r${i}`),N=$(`${g.id}-n${i}`);
+      if(src!==g.id){R.value=vals[i];N.value=r(vals[i],dec(st))}
+      const stops=[];for(let t=0;t<=12;t++){const v=vals.slice();v[i]=mn+(mx-mn)*t/12;const p=g.set(v);stops.push(inGamut(p)?hex(p):hex(p)+"66")}
+      R.style.setProperty("--track",`linear-gradient(90deg,${stops.join(",")})`)})});
+  F.forEach(([,f],i)=>{const el=$("fmt"+i);if(src!=="fmt"+i&&document.activeElement!==el)el.value=f(c)});
+  if(src!=="native")native.value=H.toLowerCase();
+  const i=S.sel,ch=CH[i],hsl=hueOf(c.rgb);
+  $("summary").innerHTML=`<div class="hero-chip"><span style="font-size:13px;opacity:.85">צבע ${i+1} מתוך 7</span><span class="big">${NAMES[i]}</span><span class="mono ltr">${H}</span></div>
+   <dl class="facts"><dt>צ'קרה</dt><dd>${ch.he} · <span class="ltr">${ch.sk}</span></dd>
+   <dt>אורך גל</dt><dd class="mono"><span class="ltr">${waveNm(hsl)??"אפור, ללא גוון"}</span> <span style="color:var(--muted)">(קירוב גס מהגוון)</span></dd>
+   <dt>מול לבן</dt><dd class="mono ltr">${contrast(c.rgb,[1,1,1]).toFixed(2)}:1</dd>
+   <dt>מול שחור</dt><dd class="mono ltr">${contrast(c.rgb,[0,0,0]).toFixed(2)}:1</dd>
+   <dt>בהירות</dt><dd class="mono ltr">Y ${(lum(c.rgb)*100).toFixed(1)}%</dd></dl>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${live&&live.out?'<span class="badge warn">מחוץ ל-sRGB, מוצג הקרוב ביותר</span>':'<span class="badge">בתוך sRGB</span>'}
+   ${hex(c.rgb)!==DEFAULTS[i]?`<button class="badge" type="button" id="resetOne" style="border:0">החזר את ${NAMES[i]} למקור</button>`:""}</div>`;
+  const ro=$("resetOne");if(ro)ro.onclick=()=>setRgb(parseHex(DEFAULTS[i]));
+  $("chakra").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2>${i+1} · ${NAMES[i]} · ${ch.he}</h2><span class="lab ltr">${ch.sk}</span></div>
+   <dl class="facts"><dt>מיקום</dt><dd>${ch.loc}</dd><dt>יסוד</dt><dd>${ch.el}</dd><dt>צליל זרע</dt><dd class="ltr" style="text-align:right">${ch.bija}</dd><dt>עלי כותרת</dt><dd class="mono">${ch.pet}</dd></dl>
+   <div class="chakra"><div class="src"><span class="chip sci">מבוסס מחקר</span><p>${ch.sci}</p></div><div class="src"><span class="chip trad">מסורת ואמונה</span><p>${ch.trad}</p></div></div>`;
+  const pe=$("pairs");let html="";
+  for(let a=0;a<7;a++)for(let b=a+1;b<7;b++){const A=S.cols[a].rgb,B=S.cols[b].rgb,P=PAIRS[(a+1)+","+(b+1)];
+    const ia=lum(A)>0.4?"#141416":"#fff",ib=lum(B)>0.4?"#141416":"#fff";
+    html+=`<article class="pair"><div class="duo"><span style="background:${hex(A)};color:${ia}">${a+1}</span><span style="background:${hex(B)};color:${ib}">${b+1}</span></div>
+     <div class="body"><span class="kw">${P[0]}</span><span class="m">contrast ${contrast(A,B).toFixed(2)}:1 · ΔE ${dE(A,B).toFixed(3)}</span><p class="d">${P[1]}</p><p>${P[2]}</p></div></article>`}
+  pe.innerHTML=html;
+  $("payload").textContent=payload();if(typeof renderMid==="function"&&$("chipsA"))renderMid();schedulePickers();save()}
+
+/* ---------- tools ---------- */
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),1600)};
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("הועתק"),()=>{const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("הועתק")}catch(e){toast("לא הצלחתי להעתיק")}a.remove()})}
+const payload=()=>"RAINBOW7 "+S.cols.map((c,i)=>(i+1)+"="+hex(c.rgb)).join(" ");
+$("copySeven").onclick=()=>{save();copy(payload())};
+$("copyCss").onclick=()=>copy(":root{\n"+S.cols.map((c,i)=>`  --rainbow-${i+1}: ${hex(c.rgb)};`).join("\n")+"\n}");
+$("copyJson").onclick=()=>copy(JSON.stringify(S.cols.map((c,i)=>({n:i+1,name:NAMES[i],hex:hex(c.rgb),oklch:F[6][1](c)})),null,2));
+$("reset").onclick=()=>{S.cols=fresh();live=null;render();toast("חזרנו לצבעי ברירת המחדל")};
+
+/* ---------- midpoint ---------- */
+const hmix=(a,b)=>{if(isNaN(a))return b;if(isNaN(b))return a;let d=((b-a+540)%360)-180;return (a+d/2+360)%360};
+const avg=(p,q)=>p.map((v,i)=>(v+q[i])/2);
+const MID=[
+ ["sRGB","ממוצע ערוצים, כמו מסך",(A,B)=>avg(A,B),v=>"rgb("+clampRgb(v).map(x=>Math.round(x*255)).join(" ")+")"],
+ ["Linear RGB","ממוצע אור פיזיקלי",(A,B)=>avg(A.map(toLin),B.map(toLin)).map(toGam),v=>"rgb("+clampRgb(v).map(x=>Math.round(x*255)).join(" ")+")"],
+ ["HSL","גוון בדרך הקצרה",(A,B)=>{const p=rgb2hsl(A),q=rgb2hsl(B);return hsl2rgb([hmix(p[0],q[0]),(p[1]+q[1])/2,(p[2]+q[2])/2])},v=>{const[h,s,l]=rgb2hsl(clampRgb(v));return`hsl(${r(isNaN(h)?0:h)} ${r(s*100,1)}% ${r(l*100,1)}%)`}],
+ ["HSV","גוון בדרך הקצרה",(A,B)=>{const p=rgb2hsv(A),q=rgb2hsv(B);return hsv2rgb([hmix(p[0],q[0]),(p[1]+q[1])/2,(p[2]+q[2])/2])},v=>{const[h,s,x]=rgb2hsv(clampRgb(v));return`hsv(${r(isNaN(h)?0:h)} ${r(s*100,1)}% ${r(x*100,1)}%)`}],
+ ["HWB","גוון בדרך הקצרה",(A,B)=>{const p=rgb2hwb(A),q=rgb2hwb(B);return hwb2rgb([hmix(p[0],q[0]),(p[1]+q[1])/2,(p[2]+q[2])/2])},v=>{const[h,w,b]=rgb2hwb(clampRgb(v));return`hwb(${r(isNaN(h)?0:h)} ${r(w*100,1)}% ${r(b*100,1)}%)`}],
+ ["CMYK","ממוצע דיו",(A,B)=>cmyk2rgb(avg(rgb2cmyk(A),rgb2cmyk(B))),v=>`cmyk(${rgb2cmyk(clampRgb(v)).map(x=>r(x*100,1)+"%").join(" ")})`],
+ ["CIELAB","אחיד יחסית לעין",(A,B)=>lab2rgb(avg(rgb2lab(A),rgb2lab(B))),v=>`lab(${rgb2lab(clampRgb(v)).map(x=>r(x,2)).join(" ")})`],
+ ["OKLab","אחיד לעין, הכי מדויק",(A,B)=>oklab2rgb(avg(rgb2oklab(A),rgb2oklab(B))),v=>{const[L,a,b]=rgb2oklab(clampRgb(v));return`oklab(${r(L*100,2)}% ${r(a,4)} ${r(b,4)})`}],
+ ["OKLCH","אחיד, גוון בדרך הקצרה",(A,B)=>{const p=lab2lch(rgb2oklab(A)),q=lab2lch(rgb2oklab(B));const h=p[1]<0.002?q[2]:q[1]<0.002?p[2]:hmix(p[2],q[2]);return oklab2rgb(lch2lab([(p[0]+q[0])/2,(p[1]+q[1])/2,h]))},v=>{const[L,C,H]=lab2lch(rgb2oklab(clampRgb(v)));return`oklch(${r(L*100,2)}% ${r(C,4)} ${r(H,2)})`}]];
+let MA=parseHex(DEFAULTS[0]),MB=parseHex(DEFAULTS[4]);
+function chipRow(el,which){el.innerHTML="";S.cols.forEach((c,i)=>{const b=document.createElement("button");b.type="button";b.textContent=i+1;b.style.background=hex(c.rgb);b.style.color=lum(c.rgb)>0.4?"#141416":"#fff";
+  b.setAttribute("aria-label",NAMES[i]);b.onclick=()=>{if(which==="A")MA=c.rgb.slice();else MB=c.rgb.slice();renderMid()};el.appendChild(b)})}
+function renderMid(){chipRow($("chipsA"),"A");chipRow($("chipsB"),"B");
+  [["A",MA],["B",MB]].forEach(([k,v])=>{const H=hex(v);$("mid"+k).value=H.toLowerCase();if(document.activeElement!==$("mid"+k+"hex"))$("mid"+k+"hex").value=H;
+    [...$("chips"+k).children].forEach((b,i)=>b.setAttribute("aria-pressed",String(hex(S.cols[i].rgb)===H)))});
+  const res=MID.map(([n,d,f,fmt])=>{const raw=f(MA,MB);return {n,d,raw,c:clampRgb(raw),fmt,out:!inGamut(raw)}});
+  const ref=res.find(x=>x.n==="OKLab").c;let worst=res[0];res.forEach(x=>{x.de=dE(x.c,ref);if(x.de>worst.de)worst=x});
+  const uniq=new Set(res.map(x=>hex(x.c))).size;
+  $("midVerdict").innerHTML=uniq===1?"כל המודלים נותנים את אותו אמצע לזוג הזה.":`<b>${uniq} אמצעים שונים</b> מ-${res.length} מודלים. הכי רחוק מ-OKLab: <span class="ltr">${worst.n}</span> (ΔE <span class="mono">${worst.de.toFixed(3)}</span>; מעל 0.02 העין כבר רואה הבדל).`;
+  $("mids").innerHTML=res.map((x,i)=>`<div class="mid"><span class="nm">${x.n}<br><span style="font-weight:400" dir="rtl">${x.d}</span></span>
+    <div style="display:grid;gap:4px;min-width:0"><div class="ramp"><i style="background:${hex(MA)}"></i><i style="background:${hex(x.c)}"></i><i style="background:${hex(MB)}"></i></div>
+    <span class="val"><b>${hex(x.c)}</b> · ${x.fmt(x.raw)} · ΔE ${x.de.toFixed(3)}${x.out?" · out of sRGB":""}</span></div>
+    <button class="cp" type="button" data-m="${i}">העתק</button></div>`).join("");
+  $("mids").querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=res[+b.dataset.m];copy(hex(x.c)+"  "+x.fmt(x.raw))})}
+["A","B"].forEach(k=>{$("mid"+k).addEventListener("input",e=>{const v=parseHex(e.target.value);if(v){k==="A"?MA=v:MB=v;renderMid()}});
+  $("mid"+k+"hex").addEventListener("input",e=>{const v=parseHex(e.target.value);if(v){k==="A"?MA=v:MB=v;renderMid()}})});
+render();renderMid();
+</script>
+</body>
+</html>

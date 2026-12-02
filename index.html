@@ -133,6 +133,20 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
 .mid .val b{color:var(--ink);font-weight:600}
 @media (max-width:560px){.mid{grid-template-columns:minmax(0,1fr) auto}.mid .nm{grid-column:1/-1}}
 .verdict{font-size:14px;margin:0;max-width:70ch}
+.sets{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.set{display:grid;gap:6px;padding:8px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-width:150px;text-align:start}
+.set[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.set .strip{display:grid;grid-template-columns:repeat(7,1fr);height:16px;border-radius:5px;overflow:hidden;direction:ltr}
+.set .nm{font-weight:600;font-size:14px}
+.setbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.setbar input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-width:0;flex:1 1 160px}
+.piano-wrap{overflow-x:auto;padding-bottom:6px;direction:ltr}
+.piano{position:relative;display:flex;height:180px;min-width:max-content;user-select:none;-webkit-user-select:none;touch-action:none}
+.wk{width:46px;height:100%;border:1px solid rgba(0,0,0,.35);border-radius:0 0 8px 8px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;gap:2px;font:600 11px var(--f-mono);cursor:pointer;transition:filter .08s}
+.bk{position:absolute;top:0;width:28px;height:62%;background:#141416;border-radius:0 0 6px 6px;z-index:2;cursor:pointer;box-shadow:inset 0 -4px 0 #2a2a2e}
+.wk.on,.bk.on{filter:brightness(.72)}
+.pctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pctl select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .toast{position:fixed;inset-inline:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -147,6 +161,22 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
     <p class="lede">בחר צבע מ-1 עד 7 וערוך אותו בכל דרך: פיקרים, סליידרים מכל מודל צבע, או הקלדה ישירה של ערך. הכל מסונכרן בזמן אמת, כולל הצ'קרה ו-21 הזוגות.</p>
     <p class="note">הצמדת צבעי הקשת לצ'קרות היא מודרנית, מהמאה ה-20 במערב. בטקסט הטנטרי הקלאסי (1577) הצבעים שונים לגמרי. גם השבע הוא בחירה: ניוטון הוסיף את האינדיגו כדי להגיע ל-7, כמו שבעת התווים בסולם.</p>
   </header>
+
+  <section class="panel" id="setsbox" aria-label="סטים">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>סטים</h2><span class="lab">sets · בחר סט לעריכה</span>
+    </div>
+    <div class="sets" id="sets"></div>
+    <div class="setbar">
+      <input id="setName" placeholder="שם לסט חדש" aria-label="שם לסט חדש">
+      <button class="btn" type="button" id="setNew">סט חדש מהסט הנוכחי</button>
+      <button class="btn" type="button" id="setRename">שנה שם</button>
+      <button class="btn" type="button" id="setPaste">הדבק RAINBOW7 כסט חדש</button>
+      <button class="btn" type="button" id="setDel">מחק סט</button>
+    </div>
+    <p class="note" id="setDelConfirm" hidden>למחוק את הסט <b id="setDelName"></b>? <button class="badge" type="button" id="setDelYes" style="border:0">כן, מחק</button> <button class="badge" type="button" id="setDelNo" style="border:0">ביטול</button></p>
+    <textarea id="pasteBox" class="mono ltr" rows="2" hidden placeholder="RAINBOW7 1=#FF0F36 2=#FF7F00 ..." aria-label="הדבק שורת RAINBOW7" style="width:100%;font-size:13px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)"></textarea>
+  </section>
 
   <nav class="rail ltr" id="rail" aria-label="שבעת הצבעים"></nav>
 
@@ -174,6 +204,19 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
       <h2>סליידרים לפי מודל צבע</h2><span class="lab">channels</span>
     </div>
     <div class="groups" id="groups"></div>
+  </section>
+
+  <section class="panel" id="pianobox">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+      <h2>פסנתר הצבעים</h2><span class="lab">piano · C D E F G A B = 1–7</span>
+    </div>
+    <p class="note">הקלידים הלבנים צבועים לפי הסט שבחרת: דו=1, רה=2, מי=3, פה=4, סול=5, לה=6, סי=7. לחץ על קליד כדי לנגן. במקלדת: A S D F G H J לקלידים הלבנים, W E T Y U לשחורים, Z ו-X מזיזים אוקטבה.</p>
+    <div class="pctl">
+      <label for="pianoSet">סט:</label><select id="pianoSet"></select>
+      <label for="pianoOct">אוקטבות:</label><select id="pianoOct"><option>1</option><option selected>2</option><option>3</option></select>
+      <span class="mono" id="pianoBase">C4</span>
+    </div>
+    <div class="piano-wrap"><div class="piano" id="piano" role="group" aria-label="פסנתר"></div></div>
   </section>
 
   <section class="panel">
@@ -226,7 +269,7 @@ footer{color:var(--muted);font-size:13px;display:grid;gap:6px}
   <section class="tools">
     <button class="btn" id="copyCss">העתק כמשתני CSS</button>
     <button class="btn" id="copyJson">העתק JSON</button>
-    <button class="btn" id="reset">אפס לצבעי ברירת המחדל</button>
+    <button class="btn" id="reset">החזר את הסט לערכי המקור</button>
   </section>
 
   <footer>
@@ -338,10 +381,19 @@ const PAIRS={"1,2":["תשוקה","צבעים שכנים, הרמוניה חמה �
 /* ---------- state ---------- */
 const KEY="rainbow-expert-v1";
 function fresh(){return DEFAULTS.map(h=>{const rgb=parseHex(h);return {rgb,hue:hueOf(rgb),okh:lab2lch(rgb2oklab(rgb))[2]}})}
+const PRESETS=[{name:"Common Set",cols:DEFAULTS.slice(),preset:true},{name:"Chakra Set",cols:["#FF0F36","#FF7F00","#FDE300","#01FF1F","#002DFF","#5800FF","#8E24FF"],preset:true}];
+const mk=h=>{const rgb=parseHex(h)||[0,0,0];return {rgb,hue:isNaN(hueOf(rgb))?0:hueOf(rgb),okh:lab2lch(rgb2oklab(rgb))[2]}};
+let SETS=PRESETS.map(p=>({name:p.name,cols:p.cols.slice(),preset:true})),SI=0;
 let S={cols:fresh(),sel:0};
-try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&Array.isArray(j.cols)&&j.cols.length===7){S.cols=j.cols.map(h=>{const rgb=parseHex(h)||[0,0,0];return {rgb,hue:isNaN(hueOf(rgb))?0:hueOf(rgb),okh:lab2lch(rgb2oklab(rgb))[2]}});S.sel=clamp(j.sel|0,0,6)}}catch(e){}
+try{const j=JSON.parse(localStorage.getItem(KEY)||"null");
+  if(j&&Array.isArray(j.sets)){const got=j.sets.filter(x=>x&&typeof x.name==="string"&&Array.isArray(x.cols)&&x.cols.length===7&&x.cols.every(parseHex));
+    PRESETS.forEach(p=>{if(!got.some(x=>x.name===p.name))got.unshift({name:p.name,cols:p.cols.slice()})});
+    SETS=got.map(x=>({name:x.name.slice(0,40),cols:x.cols.map(h=>hex(parseHex(h))),preset:PRESETS.some(p=>p.name===x.name)}));SI=clamp(j.si|0,0,SETS.length-1);S.sel=clamp(j.sel|0,0,6)}
+  else if(j&&Array.isArray(j.cols)&&j.cols.length===7){SETS[0].cols=j.cols.map(h=>hex(parseHex(h)||[0,0,0]));S.sel=clamp(j.sel|0,0,6)}
+}catch(e){}
+S.cols=SETS[SI].cols.map(mk);
 let live=null; // {gid, vals, out}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({cols:S.cols.map(c=>hex(c.rgb)),sel:S.sel}))}catch(e){}};
+const save=()=>{SETS[SI].cols=S.cols.map(c=>hex(c.rgb));try{localStorage.setItem(KEY,JSON.stringify({sets:SETS.map(x=>({name:x.name,cols:x.cols})),si:SI,sel:S.sel}))}catch(e){}};
 const cur=()=>S.cols[S.sel];
 const hueFor=(c,h)=>isNaN(h)?c.hue:h;
 const okFor=c=>{const l=lab2lch(rgb2oklab(c.rgb));if(l[1]<0.002)l[2]=c.okh;return l};
@@ -461,8 +513,8 @@ function render(src){const c=cur(),H=hex(c.rgb),light=lum(c.rgb)>0.4;
    <dt>מול שחור</dt><dd class="mono ltr">${contrast(c.rgb,[0,0,0]).toFixed(2)}:1</dd>
    <dt>בהירות</dt><dd class="mono ltr">Y ${(lum(c.rgb)*100).toFixed(1)}%</dd></dl>
    <div style="display:flex;gap:6px;flex-wrap:wrap">${live&&live.out?'<span class="badge warn">מחוץ ל-sRGB, מוצג הקרוב ביותר</span>':'<span class="badge">בתוך sRGB</span>'}
-   ${hex(c.rgb)!==DEFAULTS[i]?`<button class="badge" type="button" id="resetOne" style="border:0">החזר את ${NAMES[i]} למקור</button>`:""}</div>`;
-  const ro=$("resetOne");if(ro)ro.onclick=()=>setRgb(parseHex(DEFAULTS[i]));
+   ${hex(c.rgb)!==baseOf()[i]?`<button class="badge" type="button" id="resetOne" style="border:0">החזר את ${NAMES[i]} למקור</button>`:""}</div>`;
+  const ro=$("resetOne");if(ro)ro.onclick=()=>setRgb(parseHex(baseOf()[i]));
   $("chakra").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2>${i+1} · ${NAMES[i]} · ${ch.he}</h2><span class="lab ltr">${ch.sk}</span></div>
    <dl class="facts"><dt>מיקום</dt><dd>${ch.loc}</dd><dt>יסוד</dt><dd>${ch.el}</dd><dt>צליל זרע</dt><dd class="ltr" style="text-align:right">${ch.bija}</dd><dt>עלי כותרת</dt><dd class="mono">${ch.pet}</dd></dl>
    <div class="chakra"><div class="src"><span class="chip sci">מבוסס מחקר</span><p>${ch.sci}</p></div><div class="src"><span class="chip trad">מסורת ואמונה</span><p>${ch.trad}</p></div></div>`;
@@ -472,7 +524,7 @@ function render(src){const c=cur(),H=hex(c.rgb),light=lum(c.rgb)>0.4;
     html+=`<article class="pair"><div class="duo"><span style="background:${hex(A)};color:${ia}">${a+1}</span><span style="background:${hex(B)};color:${ib}">${b+1}</span></div>
      <div class="body"><span class="kw">${P[0]}</span><span class="m">contrast ${contrast(A,B).toFixed(2)}:1 · ΔE ${dE(A,B).toFixed(3)}</span><p class="d">${P[1]}</p><p>${P[2]}</p></div></article>`}
   pe.innerHTML=html;
-  $("payload").textContent=payload();if(typeof renderMid==="function"&&$("chipsA"))renderMid();schedulePickers();save()}
+  $("payload").textContent=payload();if(typeof renderMid==="function"&&$("chipsA"))renderMid();if(typeof renderSets==="function"){renderSets();buildPiano()}schedulePickers();save()}
 
 /* ---------- tools ---------- */
 const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),1600)};
@@ -481,7 +533,7 @@ const payload=()=>"RAINBOW7 "+S.cols.map((c,i)=>(i+1)+"="+hex(c.rgb)).join(" ");
 $("copySeven").onclick=()=>{save();copy(payload())};
 $("copyCss").onclick=()=>copy(":root{\n"+S.cols.map((c,i)=>`  --rainbow-${i+1}: ${hex(c.rgb)};`).join("\n")+"\n}");
 $("copyJson").onclick=()=>copy(JSON.stringify(S.cols.map((c,i)=>({n:i+1,name:NAMES[i],hex:hex(c.rgb),oklch:F[6][1](c)})),null,2));
-$("reset").onclick=()=>{S.cols=fresh();live=null;render();toast("חזרנו לצבעי ברירת המחדל")};
+$("reset").onclick=()=>{S.cols=baseOf().map(mk);live=null;render();toast("הסט חזר לערכי המקור")};
 
 /* ---------- midpoint ---------- */
 const hmix=(a,b)=>{if(isNaN(a))return b;if(isNaN(b))return a;let d=((b-a+540)%360)-180;return (a+d/2+360)%360};
@@ -513,6 +565,56 @@ function renderMid(){chipRow($("chipsA"),"A");chipRow($("chipsB"),"B");
   $("mids").querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=res[+b.dataset.m];copy(hex(x.c)+"  "+x.fmt(x.raw))})}
 ["A","B"].forEach(k=>{$("mid"+k).addEventListener("input",e=>{const v=parseHex(e.target.value);if(v){k==="A"?MA=v:MB=v;renderMid()}});
   $("mid"+k+"hex").addEventListener("input",e=>{const v=parseHex(e.target.value);if(v){k==="A"?MA=v:MB=v;renderMid()}})});
+
+/* ---------- sets ---------- */
+function baseOf(){const p=PRESETS.find(x=>x.name===SETS[SI].name);return p?p.cols:(SETS[SI].orig||SETS[SI].cols)}
+function strip(cols){return `<span class="strip">${cols.map(h=>`<i style="background:${h}"></i>`).join("")}</span>`}
+function renderSets(){save();$("sets").innerHTML=SETS.map((x,i)=>`<button class="set" type="button" data-i="${i}" aria-pressed="${i===SI}">${strip(i===SI?S.cols.map(c=>hex(c.rgb)):x.cols)}<span class="nm">${x.name.replace(/[<&]/g,"")}</span><span class="lab">${x.preset?"מובנה":"שלך"}</span></button>`).join("");
+  $("sets").querySelectorAll(".set").forEach(b=>b.onclick=()=>{save();SI=+b.dataset.i;S.cols=SETS[SI].cols.map(mk);live=null;render()});
+  $("setDel").disabled=SETS[SI].preset;$("setRename").disabled=SETS[SI].preset;
+  const ps=$("pianoSet"),pv=ps.value;ps.innerHTML=SETS.map((x,i)=>`<option value="${i}">${x.name.replace(/[<&]/g,"")}</option>`).join("");ps.value=(pv!==""&&+pv<SETS.length)?pv:String(SETS.findIndex(x=>x.name==="Chakra Set"));}
+function uniq(n){n=(n||"").trim().slice(0,40)||"Set";let k=n,i=2;while(SETS.some(x=>x.name===k))k=n+" "+i++;return k}
+$("setNew").onclick=()=>{save();const cols=S.cols.map(c=>hex(c.rgb));SETS.push({name:uniq($("setName").value||"My Set"),cols,orig:cols.slice()});SI=SETS.length-1;$("setName").value="";render();toast("נוצר סט חדש")};
+$("setRename").onclick=()=>{if(SETS[SI].preset)return;const n=$("setName").value.trim();if(!n){toast("כתוב שם בשדה");return}SETS[SI].name=uniq(n);$("setName").value="";render()};
+$("setDel").onclick=()=>{if(SETS[SI].preset)return;$("setDelName").textContent=SETS[SI].name;$("setDelConfirm").hidden=false};
+$("setDelNo").onclick=()=>{$("setDelConfirm").hidden=true};
+$("setDelYes").onclick=()=>{SETS.splice(SI,1);SI=0;S.cols=SETS[0].cols.map(mk);$("setDelConfirm").hidden=true;render();toast("הסט נמחק")};
+$("setPaste").onclick=()=>{const t=$("pasteBox");t.hidden=!t.hidden;if(!t.hidden)t.focus()};
+$("pasteBox").addEventListener("input",e=>{const m=[...e.target.value.matchAll(/([1-7])\s*=\s*(#[0-9a-f]{6})/gi)];const map={};m.forEach(x=>map[x[1]]=x[2]);
+  if(Object.keys(map).length===7){save();const cols=[1,2,3,4,5,6,7].map(n=>hex(parseHex(map[n])));const nm=(e.target.value.split(/RAINBOW7/i)[0]||"").replace(/[\/\n]/g," ").trim();
+    SETS.push({name:uniq(nm||$("setName").value||"Pasted Set"),cols,orig:cols.slice()});SI=SETS.length-1;e.target.value="";e.target.hidden=true;render();toast("הסט נוסף")}});
+
+/* ---------- piano ---------- */
+let AC=null;const voices={};
+function freq(midi){return 440*Math.pow(2,(midi-69)/12)}
+function noteOn(midi){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){return}
+  if(voices[midi])return;const t=AC.currentTime,o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();
+  o.type="triangle";o2.type="sine";o.frequency.value=freq(midi);o2.frequency.value=freq(midi)*2;
+  const g2=AC.createGain();g2.gain.value=.25;o2.connect(g2).connect(g);o.connect(g);g.connect(AC.destination);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.008);g.gain.exponentialRampToValueAtTime(.12,t+.35);o.start(t);o2.start(t);voices[midi]={o,o2,g}}
+function noteOff(midi){const v=voices[midi];if(!v||!AC)return;const t=AC.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.exponentialRampToValueAtTime(.0008,t+.45);v.o.stop(t+.5);v.o2.stop(t+.5);delete voices[midi]}
+const WN=["C","D","E","F","G","A","B"],WSOL=["דו","רה","מי","פה","סול","לה","סי"],WSEMI=[0,2,4,5,7,9,11],BLK=[[0,1],[1,3],[3,6],[4,8],[5,10]];
+let octBase=4;
+function pianoCols(){const i=+$("pianoSet").value;return (i===SI?S.cols.map(c=>hex(c.rgb)):(SETS[i]||SETS[0]).cols)}
+function buildPiano(){const el=$("piano"),n=+$("pianoOct").value,cols=pianoCols();let h="";
+  for(let o=0;o<n;o++)for(let w=0;w<7;w++){const midi=12*(octBase+1+o)+WSEMI[w],c=parseHex(cols[w]),ink=lum(c)>0.4?"#141416":"#fff";
+    h+=`<div class="wk" data-m="${midi}" style="background:${cols[w]};color:${ink}" aria-label="${WN[w]}${octBase+o}"><span>${w+1}</span><span>${WN[w]}${octBase+o}</span><span dir="rtl">${WSOL[w]}</span></div>`}
+  {const w=0,midi=12*(octBase+1+n)+0,c=parseHex(cols[0]),ink=lum(c)>0.4?"#141416":"#fff";h+=`<div class="wk" data-m="${midi}" style="background:${cols[0]};color:${ink}" aria-label="C${octBase+n}"><span>1</span><span>C${octBase+n}</span><span dir="rtl">דו</span></div>`}
+  for(let o=0;o<n;o++)BLK.forEach(([after,semi])=>{const midi=12*(octBase+1+o)+semi,left=(o*7+after+1)*46-14;h+=`<div class="bk" data-m="${midi}" style="left:${left}px" aria-label="${midi}"></div>`});
+  el.innerHTML=h;$("pianoBase").textContent="C"+octBase+" – C"+(octBase+n)}
+(function wirePiano(){const el=$("piano");const down=new Set();
+  const hit=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.closest?t.closest(".wk,.bk"):null};
+  el.addEventListener("pointerdown",e=>{e.preventDefault();el.setPointerCapture(e.pointerId);const k=hit(e);if(k){const m=+k.dataset.m;noteOn(m);k.classList.add("on");down.add(e.pointerId+":"+m);el._cur=el._cur||{};el._cur[e.pointerId]=k}});
+  el.addEventListener("pointermove",e=>{if(!el._cur||!el._cur[e.pointerId])return;const k=hit(e),prev=el._cur[e.pointerId];if(k&&k!==prev){noteOff(+prev.dataset.m);prev.classList.remove("on");noteOn(+k.dataset.m);k.classList.add("on");el._cur[e.pointerId]=k}});
+  const up=e=>{if(!el._cur||!el._cur[e.pointerId])return;const k=el._cur[e.pointerId];noteOff(+k.dataset.m);k.classList.remove("on");delete el._cur[e.pointerId]};
+  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+  const KM={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12};const held={};
+  window.addEventListener("keydown",e=>{if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const k=e.key.toLowerCase();
+    if(k==="z"){octBase=Math.max(1,octBase-1);buildPiano();return}if(k==="x"){octBase=Math.min(6,octBase+1);buildPiano();return}
+    if(k in KM){const m=12*(octBase+1)+KM[k];held[k]=m;noteOn(m);const kk=el.querySelector(`[data-m="${m}"]`);if(kk)kk.classList.add("on")}});
+  window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k in held){noteOff(held[k]);const kk=el.querySelector(`[data-m="${held[k]}"]`);if(kk)kk.classList.remove("on");delete held[k]}});
+  $("pianoSet").onchange=buildPiano;$("pianoOct").onchange=buildPiano})();
+
 render();renderMid();
 </script>
 </body>

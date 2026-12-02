@@ -6,6 +6,8 @@ An interactive colour mechanism for the seven rainbow colours. Live at **https:/
 - Read or type the value in 13 formats (HEX, rgb, hsl, hsv, hwb, cmyk, oklch, oklab, lab, lch, XYZ, Display P3, decimal). Everything stays in sync.
 - Each colour has a chakra card. Research-backed claims and traditional or mystical beliefs are labelled separately.
 - The 21 colour pairs update live, with WCAG contrast and OKLab ΔE.
+- **Sets:** the starting colours are the *Common Set*; the *Chakra Set* is built in too. Make your own set, rename it, or paste a `RAINBOW7` line as a new set. Sets stay in your browser.
+- **Colour piano:** a normal keyboard whose white keys take the colours of a set (C D E F G A B = 1 to 7). Click, touch or use the computer keyboard to play.
 - **Midpoint tool:** pick two colours and see the colour halfway between them in 9 models side by side. They rarely agree. Red and green, for example, give brown in RGB and yellow in HSL.
 - **Save and copy the seven:** one line (`RAINBOW7 1=#… 7=#…`) that `tools/from_paste.py` turns back into an image.
 
